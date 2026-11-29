@@ -1,5 +1,6 @@
 import { prisma } from '@core/infrastructure/database/prisma.service.js';
 import { ClientError } from '@core/domain/errors/appErrors.js';
+import { getDireccionPublica } from '@core/domain/services/direccion-publica.js';
 import type {
   ActualizarNegocioInput,
   AltaNegocioWizardInput,
@@ -408,11 +409,7 @@ export class NegociosRepositoryImpl implements INegociosRepository {
           negocioId: u.negocioId,
           nombreSucursal: u.nombreSucursal,
           esPrincipal: u.esPrincipal,
-          direccionEscrita: esExacta
-            ? u.direccionEscrita
-            : u.barrio
-              ? `Zona Barrio ${u.barrio}`
-              : 'Zona Juan Bautista Alberdi',
+          direccionEscrita: getDireccionPublica(u),
           barrio: u.barrio,
           referenciaVisual: esExacta ? u.referenciaVisual : null,
           fotoFachadaUrl: esExacta ? u.fotoFachadaUrl : null,

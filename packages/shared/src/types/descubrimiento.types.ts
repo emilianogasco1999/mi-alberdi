@@ -13,12 +13,11 @@ export interface ItemBusquedaNegocioDTO {
   rubroSlug: string;
   tipoPerfil: TipoPerfilComercial;
   whatsappPrincipal: string;
+  telefonoLinea: string | null;
   atiendeADomicilio: boolean;
   haceEnvios: boolean;
   ratingPromedio: number;
   totalOpiniones: number;
-  planActual: string;
-  prioridadPlan: number;
   abiertoAhora: boolean;
   sucursalPrincipal: {
     nombreSucursal: string;
@@ -43,7 +42,6 @@ export interface ItemBusquedaPublicacionDTO {
     nombreComercial: string;
     logoUrl: string | null;
     whatsappPrincipal: string;
-    planActual: string;
   };
   categoria: {
     id: string;
