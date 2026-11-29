@@ -9,7 +9,7 @@ interface ComercioHeroProps {
 }
 
 export function ComercioHero({ ficha, direccion }: ComercioHeroProps) {
-  const verificado = ficha.verificacion === 'aprobada';
+  const verificado = ficha.verificado;
 
   return (
     <header className="relative isolate flex min-h-[280px] items-end overflow-hidden bg-primary sm:min-h-[340px] lg:min-h-[410px]">

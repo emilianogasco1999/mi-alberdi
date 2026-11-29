@@ -1,4 +1,4 @@
-import type { HorarioNegocioDTO } from '@mi-alberdi/shared';
+import type { HorarioPublicoDTO } from '@mi-alberdi/shared';
 
 const ZONA_HORARIA = 'America/Argentina/Tucuman';
 const NOMBRES_DIA = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
@@ -27,7 +27,7 @@ export interface EstadoApertura {
   cierraA: string | null;
 }
 
-function getTramos(h: HorarioNegocioDTO): Tramo[] {
+function getTramos(h: HorarioPublicoDTO): Tramo[] {
   if (h.cerrado) return [];
 
   const candidatos: Array<[string | null, string | null]> = h.horarioCorrido
@@ -40,7 +40,7 @@ function getTramos(h: HorarioNegocioDTO): Tramo[] {
   return candidatos.filter((t): t is [string, string] => Boolean(t[0] && t[1]));
 }
 
-function textoDe(h: HorarioNegocioDTO): string {
+function textoDe(h: HorarioPublicoDTO): string {
   if (h.cerrado) return 'Cerrado';
   const tramos = getTramos(h);
   return tramos.length > 0 ? tramos.map(([a, c]) => `${a} - ${c}`).join(' / ') : 'Consultar';
@@ -60,15 +60,15 @@ function etiquetaDias(dias: number[]): string {
 
 /** Keeps the schedule that applies to the main location (or to the whole business). */
 function horariosAplicables(
-  horarios: HorarioNegocioDTO[],
+  horarios: HorarioPublicoDTO[],
   ubicacionId: string | null,
-): HorarioNegocioDTO[] {
+): HorarioPublicoDTO[] {
   return horarios.filter((h) => h.ubicacionId === null || h.ubicacionId === ubicacionId);
 }
 
 /** Collapses consecutive days that share the same hours ("Lunes a Viernes"). */
 export function agruparHorarios(
-  horarios: HorarioNegocioDTO[],
+  horarios: HorarioPublicoDTO[],
   ubicacionId: string | null,
 ): FilaHorario[] {
   const porDia = new Map(horariosAplicables(horarios, ubicacionId).map((h) => [h.diaSemana, h]));
@@ -96,7 +96,7 @@ export function agruparHorarios(
 
 /** Evaluates "open now" in Alberdi's timezone, independent of the visitor's device clock. */
 export function calcularAbiertoAhora(
-  horarios: HorarioNegocioDTO[],
+  horarios: HorarioPublicoDTO[],
   ubicacionId: string | null,
   ahora: Date = new Date(),
 ): EstadoApertura {

@@ -1,8 +1,8 @@
-import type { HorarioNegocioDTO } from '@mi-alberdi/shared';
+import type { HorarioPublicoDTO } from '@mi-alberdi/shared';
 import { agruparHorarios } from '../../domain/services/horarios';
 
 interface HorariosCardProps {
-  horarios: HorarioNegocioDTO[];
+  horarios: HorarioPublicoDTO[];
   ubicacionId: string | null;
 }
 

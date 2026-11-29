@@ -92,9 +92,9 @@ export class NegociosController {
   };
 
   getPublico = async (req: Request, res: Response): Promise<void> => {
-    const param = req.params.slug;
-    const slug = Array.isArray(param) ? param[0] : param;
-    const result = await this.getPublicoUseCase.execute(slug);
+    const param = req.params.identificador;
+    const identificador = Array.isArray(param) ? param[0] : param;
+    const result = await this.getPublicoUseCase.execute(identificador);
     response(
       res,
       negociosMessages.getPublicoSuccess.statusCode,

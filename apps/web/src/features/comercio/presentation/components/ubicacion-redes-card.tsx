@@ -1,8 +1,8 @@
 import { Facebook, Instagram, MapPin } from 'lucide-react';
-import type { UbicacionNegocioDTO } from '@mi-alberdi/shared';
+import type { UbicacionPublicaDTO } from '@mi-alberdi/shared';
 
 interface UbicacionRedesCardProps {
-  ubicacion: UbicacionNegocioDTO | undefined;
+  ubicacion: UbicacionPublicaDTO | undefined;
   mapsUrl: string | null;
   instagramUrl: string | null;
   facebookUrl: string | null;

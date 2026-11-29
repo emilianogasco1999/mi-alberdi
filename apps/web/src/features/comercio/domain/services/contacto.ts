@@ -1,4 +1,4 @@
-import type { UbicacionNegocioDTO } from '@mi-alberdi/shared';
+import type { UbicacionPublicaDTO } from '@mi-alberdi/shared';
 
 const CODIGO_PAIS_AR = '54';
 
@@ -41,7 +41,7 @@ export function buildInstagramUrl(handle: string | null | undefined): string | n
 }
 
 /** Uses coordinates when the API exposes them; otherwise searches by the (possibly masked) address. */
-export function buildMapsUrl(ubicacion: UbicacionNegocioDTO): string {
+export function buildMapsUrl(ubicacion: UbicacionPublicaDTO): string {
   const query =
     ubicacion.latitud !== null && ubicacion.longitud !== null
       ? `${ubicacion.latitud},${ubicacion.longitud}`

@@ -1,8 +1,8 @@
-import type { UbicacionNegocioDTO } from '@mi-alberdi/shared';
+import type { UbicacionPublicaDTO } from '@mi-alberdi/shared';
 
 export function getUbicacionPrincipal(
-  ubicaciones: UbicacionNegocioDTO[],
-): UbicacionNegocioDTO | undefined {
+  ubicaciones: UbicacionPublicaDTO[],
+): UbicacionPublicaDTO | undefined {
   return ubicaciones.find((u) => u.esPrincipal) ?? ubicaciones[0];
 }
 
@@ -10,7 +10,7 @@ export function getUbicacionPrincipal(
  * One-line address for the header. The API already masks the street when
  * `mostrarDireccionExacta` is false ("Zona Barrio X"), so we never append more detail then.
  */
-export function getDireccionCorta(ubicacion: UbicacionNegocioDTO): string {
+export function getDireccionCorta(ubicacion: UbicacionPublicaDTO): string {
   return ubicacion.mostrarDireccionExacta && ubicacion.barrio
     ? `${ubicacion.direccionEscrita}, ${ubicacion.barrio}`
     : ubicacion.direccionEscrita;

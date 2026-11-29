@@ -1,11 +1,11 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import type { HorarioNegocioDTO } from '@mi-alberdi/shared';
+import type { HorarioPublicoDTO } from '@mi-alberdi/shared';
 import { calcularAbiertoAhora, type EstadoApertura } from '../../domain/services/horarios';
 
 interface AbiertoAhoraProps {
-  horarios: HorarioNegocioDTO[];
+  horarios: HorarioPublicoDTO[];
   ubicacionId: string | null;
 }
 

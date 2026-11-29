@@ -17,6 +17,12 @@ import type {
   UpdateSucursalInput,
 } from '@mi-alberdi/shared';
 import type { INegociosRepository } from '../../domain/repositories/INegociosRepository.js';
+import {
+  esUuid,
+  esVerificado,
+  proyectarHorarioPublico,
+  proyectarUbicacionPublica,
+} from '../../domain/services/proyeccion-publica.js';
 
 const parseTimeToPrisma = (timeStr?: string | null): Date | null => {
   if (!timeStr) return null;
@@ -336,9 +342,9 @@ export class NegociosRepositoryImpl implements INegociosRepository {
     };
   }
 
-  async findBySlug(slug: string): Promise<NegocioPublicoDTO | null> {
+  async findPublico(identificador: string): Promise<NegocioPublicoDTO | null> {
     const raw = await prisma.negocio.findUnique({
-      where: { slug },
+      where: esUuid(identificador) ? { id: identificador } : { slug: identificador },
       include: {
         rubroPrincipal: true,
         ubicaciones: {
@@ -377,9 +383,8 @@ export class NegociosRepositoryImpl implements INegociosRepository {
       logoUrl: raw.logoUrl,
       bannerUrl: raw.bannerUrl,
       qrCodeToken: raw.qrCodeToken,
-      verificacion: raw.verificacion,
+      verificado: esVerificado(raw.verificacion),
       badgeTexto: raw.badgeTexto,
-      planActual: raw.planActual,
       whatsappPrincipal: raw.whatsappPrincipal,
       whatsappMensajeDefault: raw.whatsappMensajeDefault,
       telefonoLinea: raw.telefonoLinea,
@@ -398,7 +403,7 @@ export class NegociosRepositoryImpl implements INegociosRepository {
       totalOpiniones: raw.totalOpiniones,
       ubicaciones: raw.ubicaciones.map((u) => {
         const esExacta = u.mostrarDireccionExacta;
-        return {
+        return proyectarUbicacionPublica({
           id: u.id,
           negocioId: u.negocioId,
           nombreSucursal: u.nombreSucursal,
@@ -420,21 +425,23 @@ export class NegociosRepositoryImpl implements INegociosRepository {
           mostrarDireccionExacta: u.mostrarDireccionExacta,
           activaPorPlan: u.activaPorPlan,
           creadoEn: u.creadoEn.toISOString(),
-        };
+        });
       }),
-      horarios: raw.horarios.map((h) => ({
-        id: h.id,
-        negocioId: h.negocioId,
-        ubicacionId: h.ubicacionId,
-        diaSemana: h.diaSemana,
-        cerrado: h.cerrado,
-        horarioCorrido: h.horarioCorrido,
-        aperturaManana: formatPrismaTimeToStr(h.aperturaManana),
-        cierreManana: formatPrismaTimeToStr(h.cierreManana),
-        aperturaTarde: formatPrismaTimeToStr(h.aperturaTarde),
-        cierreTarde: formatPrismaTimeToStr(h.cierreTarde),
-        notaEspecial: h.notaEspecial,
-      })),
+      horarios: raw.horarios.map((h) =>
+        proyectarHorarioPublico({
+          id: h.id,
+          negocioId: h.negocioId,
+          ubicacionId: h.ubicacionId,
+          diaSemana: h.diaSemana,
+          cerrado: h.cerrado,
+          horarioCorrido: h.horarioCorrido,
+          aperturaManana: formatPrismaTimeToStr(h.aperturaManana),
+          cierreManana: formatPrismaTimeToStr(h.cierreManana),
+          aperturaTarde: formatPrismaTimeToStr(h.aperturaTarde),
+          cierreTarde: formatPrismaTimeToStr(h.cierreTarde),
+          notaEspecial: h.notaEspecial,
+        }),
+      ),
       metodosPago: raw.metodosPago.map((m) => ({
         metodoPagoId: m.metodoPagoId,
         codigo: m.metodoPago.codigo,
