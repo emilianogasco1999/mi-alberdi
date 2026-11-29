@@ -7,6 +7,7 @@ import type {
   ItemBusquedaPublicacionDTO,
   ResultadoBusquedaDTO,
 } from '@mi-alberdi/shared';
+import { getDireccionPublica } from '@core/domain/services/direccion-publica.js';
 import type { IDescubrimientoRepository } from '../../domain/repositories/IDescubrimientoRepository.js';
 
 const formatPrismaTimeToStr = (date?: Date | null): string | null => {
@@ -64,6 +65,46 @@ export const checkAbiertoAhora = (
   return enTurnoManana || enTurnoTarde;
 };
 
+/** Escapes LIKE wildcards so user input is matched literally. */
+const escapeLike = (texto: string): string => texto.replace(/[\\%_]/g, '\\$&');
+
+type NegocioConDetalle = Prisma.NegocioGetPayload<{
+  include: { rubroPrincipal: true; ubicaciones: true; horarios: true };
+}>;
+
+/** Public card projection: no plan data, and the address respects `mostrarDireccionExacta`. */
+const toItemBusquedaNegocio = (n: NegocioConDetalle): ItemBusquedaNegocioDTO => {
+  const sucursal = n.ubicaciones[0] ?? null;
+
+  return {
+    id: n.id,
+    slug: n.slug,
+    nombreComercial: n.nombreComercial,
+    eslogan: n.eslogan,
+    descripcion: n.descripcion,
+    logoUrl: n.logoUrl,
+    bannerUrl: n.bannerUrl,
+    rubroId: n.rubroPrincipal.id,
+    rubroNombre: n.rubroPrincipal.nombre,
+    rubroSlug: n.rubroPrincipal.slug,
+    tipoPerfil: n.tipoPerfil,
+    whatsappPrincipal: n.whatsappPrincipal,
+    telefonoLinea: n.telefonoLinea,
+    atiendeADomicilio: n.atiendeADomicilio,
+    haceEnvios: n.haceEnvios,
+    ratingPromedio: Number(n.ratingPromedio),
+    totalOpiniones: n.totalOpiniones,
+    abiertoAhora: checkAbiertoAhora(n.horarios),
+    sucursalPrincipal: sucursal
+      ? {
+          nombreSucursal: sucursal.nombreSucursal,
+          direccionEscrita: getDireccionPublica(sucursal),
+          barrio: sucursal.barrio,
+        }
+      : null,
+  };
+};
+
 export class DescubrimientoRepositoryImpl implements IDescubrimientoRepository {
   async getSemillaRotacion(): Promise<number> {
     const config = await prisma.configuracionSistema.findUnique({
@@ -94,7 +135,11 @@ export class DescubrimientoRepositoryImpl implements IDescubrimientoRepository {
         conditions.push(Prisma.sql`rg.slug = ${input.rubroSlug}`);
       }
       if (input.tipoPerfil) {
-        conditions.push(Prisma.sql`n.tipo_perfil = ${input.tipoPerfil}::"TipoPerfilComercial"`);
+        conditions.push(
+          Prisma.sql`n.tipo_perfil IN (${Prisma.join(
+            input.tipoPerfil.map((tipo) => Prisma.sql`${tipo}::tipo_perfil_comercial`),
+          )})`,
+        );
       }
       if (input.atiendeADomicilio !== undefined) {
         conditions.push(Prisma.sql`n.atiende_a_domicilio = ${input.atiendeADomicilio}`);
@@ -103,10 +148,11 @@ export class DescubrimientoRepositoryImpl implements IDescubrimientoRepository {
         conditions.push(Prisma.sql`n.hace_envios = ${input.haceEnvios}`);
       }
       if (q) {
-        const likePattern = `%${q}%`;
+        const likePattern = `%${escapeLike(q)}%`;
         conditions.push(Prisma.sql`(
           n.search_vector @@ plainto_tsquery('spanish', unaccent(${q})) OR
-          n.nombre_comercial ILIKE ${likePattern} OR
+          unaccent(n.nombre_comercial) ILIKE unaccent(${likePattern}) OR
+          unaccent(coalesce(n.descripcion, '')) ILIKE unaccent(${likePattern}) OR
           similarity(n.nombre_comercial, ${q}) > 0.2
         )`);
       }
@@ -165,39 +211,7 @@ export class DescubrimientoRepositoryImpl implements IDescubrimientoRepository {
         ids.forEach((id, idx) => orderMap.set(id, idx));
 
         negocios = detailed
-          .map((n) => {
-            const estaAbierto = checkAbiertoAhora(n.horarios);
-            const sucursal = n.ubicaciones[0] ?? null;
-
-            return {
-              id: n.id,
-              slug: n.slug,
-              nombreComercial: n.nombreComercial,
-              eslogan: n.eslogan,
-              descripcion: n.descripcion,
-              logoUrl: n.logoUrl,
-              bannerUrl: n.bannerUrl,
-              rubroId: n.rubroPrincipal.id,
-              rubroNombre: n.rubroPrincipal.nombre,
-              rubroSlug: n.rubroPrincipal.slug,
-              tipoPerfil: n.tipoPerfil,
-              whatsappPrincipal: n.whatsappPrincipal,
-              atiendeADomicilio: n.atiendeADomicilio,
-              haceEnvios: n.haceEnvios,
-              ratingPromedio: Number(n.ratingPromedio),
-              totalOpiniones: n.totalOpiniones,
-              planActual: n.planActual,
-              prioridadPlan: n.prioridadPlan,
-              abiertoAhora: estaAbierto,
-              sucursalPrincipal: sucursal
-                ? {
-                    nombreSucursal: sucursal.nombreSucursal,
-                    direccionEscrita: sucursal.direccionEscrita,
-                    barrio: sucursal.barrio,
-                  }
-                : null,
-            };
-          })
+          .map(toItemBusquedaNegocio)
           .sort((a, b) => (orderMap.get(a.id) ?? 0) - (orderMap.get(b.id) ?? 0));
 
         // Filtrado en memoria si pidieron estrictamente abiertoAhora
@@ -286,7 +300,6 @@ export class DescubrimientoRepositoryImpl implements IDescubrimientoRepository {
                 nombreComercial: true,
                 logoUrl: true,
                 whatsappPrincipal: true,
-                planActual: true,
               },
             },
             imagenes: {
@@ -316,7 +329,6 @@ export class DescubrimientoRepositoryImpl implements IDescubrimientoRepository {
               nombreComercial: p.negocio.nombreComercial,
               logoUrl: p.negocio.logoUrl,
               whatsappPrincipal: p.negocio.whatsappPrincipal,
-              planActual: p.negocio.planActual,
             },
             categoria: {
               id: p.categoria.id,
@@ -374,7 +386,6 @@ export class DescubrimientoRepositoryImpl implements IDescubrimientoRepository {
               nombreComercial: true,
               logoUrl: true,
               whatsappPrincipal: true,
-              planActual: true,
             },
           },
           imagenes: {
@@ -404,7 +415,6 @@ export class DescubrimientoRepositoryImpl implements IDescubrimientoRepository {
             nombreComercial: p.negocio.nombreComercial,
             logoUrl: p.negocio.logoUrl,
             whatsappPrincipal: p.negocio.whatsappPrincipal,
-            planActual: p.negocio.planActual,
           },
           categoria: {
             id: p.categoria.id,
@@ -450,34 +460,7 @@ export class DescubrimientoRepositoryImpl implements IDescubrimientoRepository {
       negIds.forEach((id, idx) => negOrderMap.set(id, idx));
 
       negociosDestacados = detailed
-        .map((n) => ({
-          id: n.id,
-          slug: n.slug,
-          nombreComercial: n.nombreComercial,
-          eslogan: n.eslogan,
-          descripcion: n.descripcion,
-          logoUrl: n.logoUrl,
-          bannerUrl: n.bannerUrl,
-          rubroId: n.rubroPrincipal.id,
-          rubroNombre: n.rubroPrincipal.nombre,
-          rubroSlug: n.rubroPrincipal.slug,
-          tipoPerfil: n.tipoPerfil,
-          whatsappPrincipal: n.whatsappPrincipal,
-          atiendeADomicilio: n.atiendeADomicilio,
-          haceEnvios: n.haceEnvios,
-          ratingPromedio: Number(n.ratingPromedio),
-          totalOpiniones: n.totalOpiniones,
-          planActual: n.planActual,
-          prioridadPlan: n.prioridadPlan,
-          abiertoAhora: checkAbiertoAhora(n.horarios),
-          sucursalPrincipal: n.ubicaciones[0]
-            ? {
-                nombreSucursal: n.ubicaciones[0].nombreSucursal,
-                direccionEscrita: n.ubicaciones[0].direccionEscrita,
-                barrio: n.ubicaciones[0].barrio,
-              }
-            : null,
-        }))
+        .map(toItemBusquedaNegocio)
         .sort((a, b) => (negOrderMap.get(a.id) ?? 0) - (negOrderMap.get(b.id) ?? 0));
     }
 
