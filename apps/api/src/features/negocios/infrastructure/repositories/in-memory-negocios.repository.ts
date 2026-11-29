@@ -148,7 +148,7 @@ export class InMemoryNegociosRepository implements INegociosRepository {
 
   async findBySlug(slug: string): Promise<NegocioPublicoDTO | null> {
     for (const n of this.negocios.values()) {
-      if (n.slug === slug && n.estado !== 'suspendido') {
+      if (n.slug === slug && n.estado === 'activo') {
         return {
           id: n.id,
           slug: n.slug,

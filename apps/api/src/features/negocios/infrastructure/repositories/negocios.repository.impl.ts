@@ -356,7 +356,8 @@ export class NegociosRepositoryImpl implements INegociosRepository {
       },
     });
 
-    if (!raw || raw.estado === 'suspendido') return null;
+    // Solo los negocios activos tienen ficha pública (borrador, pausado y suspendido -> 404).
+    if (!raw || raw.estado !== 'activo') return null;
 
     return {
       id: raw.id,
