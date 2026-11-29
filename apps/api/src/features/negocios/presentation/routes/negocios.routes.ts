@@ -20,7 +20,7 @@ export const NegociosRoutes = (repository?: INegociosRepository): Router => {
   const controller = new NegociosController(repository);
 
   // 1. Rutas públicas
-  router.get('/publico/:slug', catchedAsync(controller.getPublico));
+  router.get('/publico/:identificador', catchedAsync(controller.getPublico));
 
   // 2. Rutas autenticadas de administración de perfiles comerciales (HU-03 y Wizard)
   router.post(
