@@ -62,6 +62,8 @@ export default function HomePage() {
         <div className="mx-auto max-w-6xl px-4 pb-14 sm:px-6">
           <EmergenciasBarriales />
         </div>
+
+        <EmergenciasBarriales />
       </div>
     </main>
   );
