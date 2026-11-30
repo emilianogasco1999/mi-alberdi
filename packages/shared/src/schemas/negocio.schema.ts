@@ -550,6 +550,7 @@ export const negocioResponseSchema = z.object({
   logoUrl: z.string().nullable().optional(),
   bannerUrl: z.string().nullable().optional(),
   rubroPrincipalId: z.string().uuid().optional(),
+  rubroNombre: z.string().optional(),
   estado: estadoNegocioSchema,
   planActual: codigoPlanSchema.optional(),
   creadoEn: z.union([z.date(), z.string()]),

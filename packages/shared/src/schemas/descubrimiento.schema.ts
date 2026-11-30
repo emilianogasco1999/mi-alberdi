@@ -16,13 +16,24 @@ const optionalBoolean = z.preprocess((val) => {
   return undefined;
 }, z.boolean().optional());
 
+/** Accepts `oficio`, `oficio,profesional` or a repeated query param, and returns a unique list. */
+const tipoPerfilListSchema = z.preprocess(
+  (val) => {
+    if (val === undefined || val === null || val === '') return undefined;
+    const partes = Array.isArray(val) ? val : String(val).split(',');
+    const limpias = partes.map((parte) => String(parte).trim()).filter(Boolean);
+    return limpias.length > 0 ? [...new Set(limpias)] : undefined;
+  },
+  z.array(z.enum(TIPOS_PERFIL_COMERCIAL_VALUES)).optional(),
+);
+
 export const buscarDescubrimientoSchema = z.object({
   q: z.preprocess(emptyToUndefined, z.string().trim().max(100).optional()),
   rubroId: z.preprocess(emptyToUndefined, z.string().uuid('ID de rubro inválido').optional()),
   rubroSlug: z.preprocess(emptyToUndefined, z.string().trim().max(80).optional()),
   categoriaId: z.preprocess(emptyToUndefined, z.string().uuid('ID de categoría inválido').optional()),
   categoriaSlug: z.preprocess(emptyToUndefined, z.string().trim().max(100).optional()),
-  tipoPerfil: z.preprocess(emptyToUndefined, z.enum(TIPOS_PERFIL_COMERCIAL_VALUES).optional()),
+  tipoPerfil: tipoPerfilListSchema,
   atiendeADomicilio: optionalBoolean,
   haceEnvios: optionalBoolean,
   abiertoAhora: optionalBoolean,

@@ -1,6 +1,8 @@
 import type { Request, Response } from 'express';
 import { response } from '@core/presentation/utils/response.js';
 import { UnauthorizedError } from '@core/domain/errors/appErrors.js';
+import type { IStorageService } from '../../../storage/domain/services/IStorageService.js';
+import { S3StorageServiceImpl } from '../../../storage/infrastructure/services/s3-storage.service.impl.js';
 import { negociosMessages } from '../../domain/constants/negocios.messages.js';
 import type { INegociosRepository } from '../../domain/repositories/INegociosRepository.js';
 import { NegociosRepositoryImpl } from '../../infrastructure/repositories/negocios.repository.impl.js';
@@ -15,6 +17,10 @@ import { UpdateSucursalUseCase } from '../../application/use-cases/update-sucurs
 import { DeleteSucursalUseCase } from '../../application/use-cases/delete-sucursal.use-case.js';
 import { ConfigurarHorariosUseCase } from '../../application/use-cases/configurar-horarios.use-case.js';
 import { VincularMetodosPagoUseCase } from '../../application/use-cases/vincular-metodos-pago.use-case.js';
+import {
+  SubirAssetsNegocioUseCase,
+  type ArchivosNegocio,
+} from '../../application/use-cases/subir-assets-negocio.use-case.js';
 
 export class NegociosController {
   private readonly repository: INegociosRepository;
@@ -29,9 +35,11 @@ export class NegociosController {
   private readonly deleteSucursalUseCase: DeleteSucursalUseCase;
   private readonly configurarHorariosUseCase: ConfigurarHorariosUseCase;
   private readonly vincularMetodosPagoUseCase: VincularMetodosPagoUseCase;
+  private readonly subirAssetsUseCase: SubirAssetsNegocioUseCase;
 
-  constructor(repository?: INegociosRepository) {
+  constructor(repository?: INegociosRepository, storage?: IStorageService) {
     this.repository = repository ?? new NegociosRepositoryImpl();
+    this.subirAssetsUseCase = new SubirAssetsNegocioUseCase(storage ?? new S3StorageServiceImpl());
     this.altaWizardUseCase = new AltaNegocioWizardUseCase(this.repository);
     this.getDetalleUseCase = new GetNegocioDetalleUseCase(this.repository);
     this.getPublicoUseCase = new GetNegocioPublicoUseCase(this.repository);
@@ -43,6 +51,12 @@ export class NegociosController {
     this.deleteSucursalUseCase = new DeleteSucursalUseCase(this.repository);
     this.configurarHorariosUseCase = new ConfigurarHorariosUseCase(this.repository);
     this.vincularMetodosPagoUseCase = new VincularMetodosPagoUseCase(this.repository);
+  }
+
+  /** Images validated by the upload middleware (multipart requests only). */
+  private getArchivos(req: Request): ArchivosNegocio {
+    const files = req.files as Record<string, Express.Multer.File[]> | undefined;
+    return { logo: files?.logo?.[0], banner: files?.banner?.[0] };
   }
 
   altaWizard = async (req: Request, res: Response): Promise<void> => {
@@ -58,7 +72,9 @@ export class NegociosController {
 
   altaSimple = async (req: Request, res: Response): Promise<void> => {
     if (!req.user) throw UnauthorizedError();
-    const result = await this.crearNegocioUseCase.execute(req.user.id, req.body);
+    // Images are stored only after the body passed validation; the URLs come from the storage.
+    const assets = await this.subirAssetsUseCase.execute(req.user.id, this.getArchivos(req));
+    const result = await this.crearNegocioUseCase.execute(req.user.id, { ...req.body, ...assets });
     response(
       res,
       negociosMessages.altaSuccess.statusCode,
@@ -92,9 +108,9 @@ export class NegociosController {
   };
 
   getPublico = async (req: Request, res: Response): Promise<void> => {
-    const param = req.params.slug;
-    const slug = Array.isArray(param) ? param[0] : param;
-    const result = await this.getPublicoUseCase.execute(slug);
+    const param = req.params.identificador;
+    const identificador = Array.isArray(param) ? param[0] : param;
+    const result = await this.getPublicoUseCase.execute(identificador);
     response(
       res,
       negociosMessages.getPublicoSuccess.statusCode,
@@ -107,10 +123,12 @@ export class NegociosController {
     if (!req.user) throw UnauthorizedError();
     const param = req.params.negocioId ?? req.params.id;
     const negocioId = Array.isArray(param) ? param[0] : param;
+    const archivos = this.getArchivos(req);
     const result = await this.actualizarNegocioUseCase.execute(
       negocioId,
       req.user.id,
       req.body,
+      () => this.subirAssetsUseCase.execute(negocioId, archivos),
     );
     response(
       res,

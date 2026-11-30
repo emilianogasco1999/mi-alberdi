@@ -14,13 +14,17 @@ import { validateRequest } from '@core/presentation/middlewares/validateRequest.
 import { NegociosController } from '../controllers/negocios.controller.js';
 import { uploadNegocioAssets } from '../middlewares/upload-negocio-assets.middleware.js';
 import type { INegociosRepository } from '../../domain/repositories/INegociosRepository.js';
+import type { IStorageService } from '../../../storage/domain/services/IStorageService.js';
 
-export const NegociosRoutes = (repository?: INegociosRepository): Router => {
+export const NegociosRoutes = (
+  repository?: INegociosRepository,
+  storage?: IStorageService,
+): Router => {
   const router = Router();
-  const controller = new NegociosController(repository);
+  const controller = new NegociosController(repository, storage);
 
   // 1. Rutas públicas
-  router.get('/publico/:slug', catchedAsync(controller.getPublico));
+  router.get('/publico/:identificador', catchedAsync(controller.getPublico));
 
   // 2. Rutas autenticadas de administración de perfiles comerciales (HU-03 y Wizard)
   router.post(

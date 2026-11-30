@@ -43,8 +43,10 @@
  *         name: tipoPerfil
  *         schema:
  *           type: string
- *           enum: [comercio, oficio_independiente, servicio_profesional, emprendimiento]
- *         description: Tipo de perfil comercial
+ *           example: oficio,profesional
+ *         description: >
+ *           Uno o varios tipos de perfil separados por coma. Valores válidos:
+ *           comercio, oficio, profesional, emprendimiento. Un valor inválido responde 400.
  *       - in: query
  *         name: atiendeADomicilio
  *         schema:

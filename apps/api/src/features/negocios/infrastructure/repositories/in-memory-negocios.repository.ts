@@ -16,6 +16,12 @@ import type {
   UpdateSucursalInput,
 } from '@mi-alberdi/shared';
 import type { INegociosRepository } from '../../domain/repositories/INegociosRepository.js';
+import {
+  esUuid,
+  esVerificado,
+  proyectarHorarioPublico,
+  proyectarUbicacionPublica,
+} from '../../domain/services/proyeccion-publica.js';
 
 const DEFAULT_RUBRO_ID = 'e4b6c1a0-1234-4567-89ab-cdef01234567';
 
@@ -146,9 +152,10 @@ export class InMemoryNegociosRepository implements INegociosRepository {
     return this.negocios.get(id) ?? null;
   }
 
-  async findBySlug(slug: string): Promise<NegocioPublicoDTO | null> {
+  async findPublico(identificador: string): Promise<NegocioPublicoDTO | null> {
+    const campo = esUuid(identificador) ? 'id' : 'slug';
     for (const n of this.negocios.values()) {
-      if (n.slug === slug && n.estado !== 'suspendido') {
+      if (n[campo] === identificador && n.estado === 'activo') {
         return {
           id: n.id,
           slug: n.slug,
@@ -167,9 +174,8 @@ export class InMemoryNegociosRepository implements INegociosRepository {
           logoUrl: n.logoUrl,
           bannerUrl: n.bannerUrl,
           qrCodeToken: n.qrCodeToken,
-          verificacion: n.verificacion,
+          verificado: esVerificado(n.verificacion),
           badgeTexto: n.badgeTexto,
-          planActual: n.planActual,
           whatsappPrincipal: n.whatsappPrincipal,
           whatsappMensajeDefault: n.whatsappMensajeDefault,
           telefonoLinea: n.telefonoLinea,
@@ -186,8 +192,8 @@ export class InMemoryNegociosRepository implements INegociosRepository {
           politicaCambios: n.politicaCambios,
           ratingPromedio: n.ratingPromedio,
           totalOpiniones: n.totalOpiniones,
-          ubicaciones: n.ubicaciones ?? [],
-          horarios: n.horarios ?? [],
+          ubicaciones: (n.ubicaciones ?? []).map(proyectarUbicacionPublica),
+          horarios: (n.horarios ?? []).map(proyectarHorarioPublico),
           metodosPago: n.metodosPago ?? [],
         };
       }

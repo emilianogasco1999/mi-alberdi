@@ -19,6 +19,13 @@
   --color-surface-faint: #f8fafc;
   --color-success: #059669;
 
+  /* Rubro accents: only for category badges and their icons (DESIGN.md). */
+  --color-rubro-gastronomia: #d94e3b;
+  --color-rubro-servicios: #2563eb;
+  --color-rubro-salud: #0d9488;
+  --color-rubro-comercios: #c27803;
+  --color-rubro-profesionales: #6d28d9;
+
   --font-sans: var(--font-poppins), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-oswald), ui-sans-serif, system-ui, sans-serif;
 
