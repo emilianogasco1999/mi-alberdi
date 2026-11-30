@@ -6,14 +6,20 @@ import type {
 import { ForbiddenError, NotFoundError } from '@core/domain/errors/appErrors.js';
 import type { INegociosRepository } from '../../domain/repositories/INegociosRepository.js';
 import { toNegocioResponseDto } from '../helpers/negocio-response.mapper.js';
+import type { AssetsSubidos } from './subir-assets-negocio.use-case.js';
 
 export class ActualizarNegocioUseCase {
   constructor(private readonly repository: INegociosRepository) {}
 
+  /**
+   * `subirAssets` runs only after the ownership check, so a user who does not own the business
+   * can never make the API store files.
+   */
   async execute(
     negocioId: string,
     usuarioId: string,
     input: ActualizarNegocioInput | UpdateNegocioInput,
+    subirAssets?: () => Promise<AssetsSubidos>,
   ): Promise<NegocioResponseDto> {
     const negocio = await this.repository.findById(negocioId);
     if (!negocio) {
@@ -24,7 +30,8 @@ export class ActualizarNegocioUseCase {
       throw ForbiddenError('No tenés permisos para modificar este negocio');
     }
 
-    const updated = await this.repository.update(negocioId, input);
+    const assets = subirAssets ? await subirAssets() : {};
+    const updated = await this.repository.update(negocioId, { ...input, ...assets });
     return toNegocioResponseDto(updated);
   }
 }

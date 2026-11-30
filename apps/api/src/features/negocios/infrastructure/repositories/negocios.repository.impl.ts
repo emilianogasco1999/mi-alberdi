@@ -162,6 +162,14 @@ export class NegociosRepositoryImpl implements INegociosRepository {
           throw ClientError('No existen rubros activos configurados en el catálogo', 400);
         }
         rubroPrincipalId = defaultRubro.id;
+      } else {
+        const rubro = await tx.rubroGrupo.findFirst({
+          where: { id: rubroPrincipalId, activo: true },
+          select: { id: true },
+        });
+        if (!rubro) {
+          throw ClientError('El rubro seleccionado no existe o no está activo', 400);
+        }
       }
 
       const direccionPrincipal =
@@ -514,6 +522,16 @@ export class NegociosRepositoryImpl implements INegociosRepository {
     const nuevaDireccion = direccionEscrita ?? direccion;
 
     await prisma.$transaction(async (tx) => {
+      if (data.rubroPrincipalId) {
+        const rubro = await tx.rubroGrupo.findFirst({
+          where: { id: data.rubroPrincipalId, activo: true },
+          select: { id: true },
+        });
+        if (!rubro) {
+          throw ClientError('El rubro seleccionado no existe o no está activo', 400);
+        }
+      }
+
       await tx.negocio.update({
         where: { id },
         data: {

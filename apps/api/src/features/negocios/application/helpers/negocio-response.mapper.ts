@@ -68,6 +68,7 @@ export const resumenToNegocioResponseDto = (
     logoUrl: resumen.logoUrl,
     bannerUrl: resumen.bannerUrl,
     rubroPrincipalId: resumen.rubroPrincipalId,
+    rubroNombre: resumen.rubroNombre,
     estado: resumen.estado,
     planActual: resumen.planActual,
     creadoEn: resumen.creadoEn ?? now,

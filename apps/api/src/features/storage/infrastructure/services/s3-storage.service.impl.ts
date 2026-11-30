@@ -9,7 +9,11 @@ import type {
   SolicitarPresignedUrlInput,
   TipoDestinoStorage,
 } from '@mi-alberdi/shared';
-import type { IStorageService } from '../../domain/services/IStorageService.js';
+import type {
+  IStorageService,
+  UploadedObjectDTO,
+  UploadObjectInput,
+} from '../../domain/services/IStorageService.js';
 
 const MIME_EXTENSION_MAP: Record<string, string> = {
   'image/jpeg': '.jpg',
@@ -117,6 +121,42 @@ export class S3StorageServiceImpl implements IStorageService {
       publicUrl,
       expiresInSeconds: PRESIGNED_EXPIRES_IN_SECONDS,
     };
+  }
+
+  async uploadObject({
+    tipoDestino,
+    scopeId,
+    body,
+    contentType,
+  }: UploadObjectInput): Promise<UploadedObjectDTO> {
+    const allowedMimes = DESTINO_ALLOWED_MIMES[tipoDestino];
+    if (!allowedMimes.includes(contentType)) {
+      throw ClientError(`Formato de archivo "${contentType}" no permitido para ${tipoDestino}.`, 400);
+    }
+
+    const maxAllowedSize = DESTINO_MAX_SIZE_BYTES[tipoDestino];
+    if (body.length > maxAllowedSize) {
+      const maxMb = Math.round(maxAllowedSize / (1024 * 1024));
+      throw ClientError(
+        `El archivo excede el tamaño máximo permitido para ${tipoDestino} (${maxMb} MB).`,
+        400,
+      );
+    }
+
+    // Same key policy as presigned uploads: crypto UUID + canonical extension, never a client name.
+    const fileKey = `${tipoDestino}/${scopeId}/${crypto.randomUUID()}${MIME_EXTENSION_MAP[contentType]}`;
+
+    await this.s3Client.send(
+      new PutObjectCommand({
+        Bucket: this.bucket,
+        Key: fileKey,
+        Body: body,
+        ContentType: contentType,
+        CacheControl: 'public, max-age=31536000, immutable',
+      }),
+    );
+
+    return { fileKey, publicUrl: this.getPublicUrl(fileKey) };
   }
 
   getPublicUrl(fileKey: string): string {
