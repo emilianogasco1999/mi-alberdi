@@ -8,6 +8,8 @@ import { prisma } from '@core/infrastructure/database/prisma.service.js';
 import { errorHandler } from '@core/presentation/middlewares/errorHandler.middleware.js';
 import { InMemoryNegociosRepository } from '../../infrastructure/repositories/in-memory-negocios.repository.js';
 import { NegociosRoutes } from '../routes/negocios.routes.js';
+import { InMemoryStorageService } from '../../../storage/infrastructure/services/in-memory-storage.service.js';
+import { pngBuffer, webpBuffer } from './helpers/imagenes.js';
 
 describe('Integración SUB-BE-03.3: Endpoints de Negocios y Middleware de Carga de Assets', () => {
   const mainApp = createApp();
@@ -50,14 +52,13 @@ describe('Integración SUB-BE-03.3: Endpoints de Negocios y Middleware de Carga 
   const createTestApp = (repository = new InMemoryNegociosRepository()) => {
     const app = express();
     app.use(express.json());
-    app.use('/api/negocios', NegociosRoutes(repository));
+    app.use('/api/negocios', NegociosRoutes(repository, new InMemoryStorageService()));
     app.use(errorHandler);
     return { app, repository };
   };
 
   it('1. POST /api/negocios crea un comercio con multipart/form-data (logo .webp y banner .png válidos <= 2MB)', async () => {
     const { app } = createTestApp();
-    const fakeImageBuffer = Buffer.alloc(1024, 0xff); // 1KB
 
     const res = await request(app)
       .post('/api/negocios')
@@ -68,11 +69,11 @@ describe('Integración SUB-BE-03.3: Endpoints de Negocios y Middleware de Carga 
       .field('direccion', 'Av. Campero 450, Alberdi')
       .field('descripcion', 'Materiales eléctricos y herramientas')
       .field('instagram', '@ferreteria.sanmartin')
-      .attach('logo', fakeImageBuffer, {
+      .attach('logo', webpBuffer(), {
         filename: 'logo-comercio.webp',
         contentType: 'image/webp',
       })
-      .attach('banner', fakeImageBuffer, {
+      .attach('banner', pngBuffer(), {
         filename: 'banner-comercio.png',
         contentType: 'image/png',
       });
@@ -83,8 +84,8 @@ describe('Integración SUB-BE-03.3: Endpoints de Negocios y Middleware de Carga 
     assert.equal(res.body.data.tipo, 'COMERCIO');
     assert.equal(res.body.data.tipoPerfil, 'comercio');
     assert.equal(res.body.data.direccion, 'Av. Campero 450, Alberdi');
-    assert.match(res.body.data.logoUrl, /^\/uploads\/negocios\/logos\/.+\.webp$/);
-    assert.match(res.body.data.bannerUrl, /^\/uploads\/negocios\/banners\/.+\.png$/);
+    assert.match(res.body.data.logoUrl, /^https:\/\/storage\.test\/logo\/.+\.webp$/);
+    assert.match(res.body.data.bannerUrl, /^https:\/\/storage\.test\/banner\/.+\.png$/);
     assert.equal('propietarioId' in res.body.data, false);
   });
 
