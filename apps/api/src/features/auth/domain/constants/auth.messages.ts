@@ -1,8 +1,4 @@
 export const authMessages = {
-  registerSuccess: {
-    statusCode: 201,
-    message: 'Cuenta creada exitosamente en Mi Alberdi',
-  },
   loginSuccess: {
     statusCode: 200,
     message: 'Inicio de sesión exitoso',
