@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { beforeEach, describe, it } from 'node:test';
 import { CrearNegocioSchema } from '@mi-alberdi/shared';
 import { InMemoryNegociosRepository } from '../../../infrastructure/repositories/in-memory-negocios.repository.js';
+import { InMemoryRolUsuarioService } from '../../../infrastructure/services/in-memory-rol-usuario.service.js';
 import { CrearNegocioUseCase } from '../crear-negocio.use-case.js';
 import { GetNegocioPublicoUseCase } from '../get-negocio-publico.use-case.js';
 
@@ -17,7 +18,7 @@ describe('HU-05: GetNegocioPublicoUseCase (ficha pública)', () => {
     repository = new InMemoryNegociosRepository();
     getNegocioPublico = new GetNegocioPublicoUseCase(repository);
 
-    const creado = await new CrearNegocioUseCase(repository).execute(
+    const creado = await new CrearNegocioUseCase(repository, new InMemoryRolUsuarioService()).execute(
       PROPIETARIO_ID,
       CrearNegocioSchema.parse({
         nombre: 'Phapatus Calzados',

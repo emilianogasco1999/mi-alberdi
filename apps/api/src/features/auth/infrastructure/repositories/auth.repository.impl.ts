@@ -1,4 +1,3 @@
-import type { RegisterUserInput } from '@mi-alberdi/shared';
 import { prisma } from '@core/infrastructure/database/prisma.service.js';
 import type { User } from '../../domain/entities/User.js';
 import type { IAuthRepository } from '../../domain/repositories/IAuthRepository.js';
@@ -17,20 +16,5 @@ export class AuthRepositoryImpl implements IAuthRepository {
       where: { id },
     });
     return raw ? UserMapper.toDomain(raw) : null;
-  }
-
-  async create(
-    data: Omit<RegisterUserInput, 'password'> & { passwordHash: string },
-  ): Promise<User> {
-    const raw = await prisma.user.create({
-      data: {
-        id: crypto.randomUUID(),
-        name: data.nombre + (data.apellido ? ` ${data.apellido}` : ''),
-        email: data.email.toLowerCase(),
-        telefono: data.telefono ?? null,
-        role: 'vecino',
-      },
-    });
-    return UserMapper.toDomain(raw);
   }
 }

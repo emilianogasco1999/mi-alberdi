@@ -4,6 +4,7 @@ import { AlertCircle } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { InputField } from '@/components/Form/InputField';
+import { PasswordField } from '@/components/Form/PasswordField';
 import { Button } from '@/components/ui/button';
 import { FieldGroup } from '@/components/ui/field';
 import { InvalidCredentialsError } from '../../domain/errors/auth.errors';
@@ -54,22 +55,23 @@ export function LoginForm({ returnUrl }: LoginFormProps) {
         <InputField
           label="Correo electrónico"
           type="email"
-          placeholder="vecino@mialberdi.com.ar"
+          autoComplete="email"
+          placeholder="tu@correo.com"
           disabled={isPending}
           error={errors.email?.message}
           {...register('email')}
         />
 
-        <InputField
+        <PasswordField
           label="Contraseña"
-          type="password"
+          autoComplete="current-password"
           placeholder="••••••••"
           disabled={isPending}
           error={errors.password?.message}
           {...register('password')}
         />
 
-        <Button type="submit" disabled={isPending} className="mt-2 w-full">
+        <Button type="submit" disabled={isPending} className="w-full">
           {isPending ? 'Ingresando...' : 'Iniciar sesión'}
         </Button>
       </FieldGroup>

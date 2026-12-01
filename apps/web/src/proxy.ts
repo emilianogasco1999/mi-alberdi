@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import type { RolUsuario } from '@mi-alberdi/shared';
 import { getHomeRouteForRole } from '@/features/auth/domain/services/post-login-route';
+import { canAccessRoute } from '@/features/auth/domain/services/route-access';
 
 const API_ORIGIN = process.env.API_ORIGIN ?? 'http://localhost:4000';
 const SESSION_TIMEOUT_MS = 3000;
@@ -36,14 +37,6 @@ function redirectToLogin(request: NextRequest): NextResponse {
   return NextResponse.redirect(loginUrl);
 }
 
-function canAccess(pathname: string, rol: RolUsuario): boolean {
-  if (pathname === '/admin' || pathname.startsWith('/admin/')) return rol === 'admin';
-  if (pathname === '/dashboard' || pathname.startsWith('/dashboard/')) {
-    return rol === 'comerciante' || rol === 'admin';
-  }
-  return true;
-}
-
 /**
  * Edge guard for private areas. It is a UX/first-line check: the API still enforces
  * authorization on every private endpoint (requireAuth / requireRole).
@@ -58,7 +51,7 @@ export async function proxy(request: NextRequest) {
     return redirectToLogin(request);
   }
 
-  if (!canAccess(request.nextUrl.pathname, rol)) {
+  if (!canAccessRoute(request.nextUrl.pathname, rol)) {
     return NextResponse.redirect(new URL(getHomeRouteForRole(rol), request.url));
   }
 
