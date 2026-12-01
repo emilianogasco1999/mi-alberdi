@@ -1,10 +1,15 @@
 import crypto from 'node:crypto';
-import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3';
+import {
+  CreateBucketCommand,
+  HeadBucketCommand,
+  PutBucketPolicyCommand,
+  PutObjectCommand,
+  S3Client,
+} from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { envs } from '@config/environment.js';
 import { ClientError } from '@core/domain/errors/appErrors.js';
 import type {
-
   PresignedUrlResponseDTO,
   SolicitarPresignedUrlInput,
   TipoDestinoStorage,
@@ -45,6 +50,18 @@ const DESTINO_MAX_SIZE_BYTES: Record<TipoDestinoStorage, number> = {
 };
 
 const PRESIGNED_EXPIRES_IN_SECONDS = 15 * 60; // 15 minutos
+
+/**
+ * Prefixes that can be read publicly via direct URLs.
+ * `comprobante` is intentionally excluded so payment receipts remain private.
+ */
+const PUBLIC_READ_PREFIXES: readonly TipoDestinoStorage[] = [
+  'logo',
+  'avatar',
+  'banner',
+  'publicacion',
+  'reel',
+];
 
 export class S3StorageServiceImpl implements IStorageService {
   private readonly s3Client: S3Client;
@@ -131,7 +148,10 @@ export class S3StorageServiceImpl implements IStorageService {
   }: UploadObjectInput): Promise<UploadedObjectDTO> {
     const allowedMimes = DESTINO_ALLOWED_MIMES[tipoDestino];
     if (!allowedMimes.includes(contentType)) {
-      throw ClientError(`Formato de archivo "${contentType}" no permitido para ${tipoDestino}.`, 400);
+      throw ClientError(
+        `Formato de archivo "${contentType}" no permitido para ${tipoDestino}.`,
+        400,
+      );
     }
 
     const maxAllowedSize = DESTINO_MAX_SIZE_BYTES[tipoDestino];
@@ -162,5 +182,46 @@ export class S3StorageServiceImpl implements IStorageService {
   getPublicUrl(fileKey: string): string {
     const baseUrl = envs.S3_ENDPOINT.replace(/\/+$/, '');
     return `${baseUrl}/${this.bucket}/${fileKey}`;
+  }
+
+  /**
+   * Ensures the bucket exists and grants anonymous read access (`s3:GetObject`)
+   * only to public asset prefixes, keeping private prefixes (`comprobante/*`) protected.
+   */
+  async ensureBucketPublicReadPolicy(): Promise<void> {
+    try {
+      await this.s3Client.send(new HeadBucketCommand({ Bucket: this.bucket }));
+    } catch (error: unknown) {
+      const s3Error = error as { name?: string; $metadata?: { httpStatusCode?: number } };
+      const isNotFound =
+        s3Error?.name === 'NotFound' ||
+        s3Error?.name === 'NoSuchBucket' ||
+        s3Error?.$metadata?.httpStatusCode === 404;
+
+      if (!isNotFound) {
+        throw error;
+      }
+
+      await this.s3Client.send(new CreateBucketCommand({ Bucket: this.bucket }));
+    }
+
+    const policy = {
+      Version: '2012-10-17',
+      Statement: [
+        {
+          Effect: 'Allow',
+          Principal: { AWS: ['*'] },
+          Action: ['s3:GetObject'],
+          Resource: PUBLIC_READ_PREFIXES.map((prefix) => `arn:aws:s3:::${this.bucket}/${prefix}/*`),
+        },
+      ],
+    };
+
+    await this.s3Client.send(
+      new PutBucketPolicyCommand({
+        Bucket: this.bucket,
+        Policy: JSON.stringify(policy),
+      }),
+    );
   }
 }
