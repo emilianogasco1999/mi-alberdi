@@ -11,3 +11,10 @@ export class AuthServiceError extends Error {
     this.name = 'AuthServiceError';
   }
 }
+
+export class EmailAlreadyRegisteredError extends Error {
+  constructor() {
+    super('Este correo ya está registrado. Iniciá sesión o usá otro.');
+    this.name = 'EmailAlreadyRegisteredError';
+  }
+}

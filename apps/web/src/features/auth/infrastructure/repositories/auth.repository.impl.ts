@@ -1,7 +1,16 @@
-import type { AuthUserDTO, LoginInput, RolUsuario } from '@mi-alberdi/shared';
+import type {
+  AuthUserDTO,
+  LoginInput,
+  RegistroVecinoInput,
+  RolUsuario,
+} from '@mi-alberdi/shared';
 import { authClient } from '@/lib/auth-client';
 import { User } from '../../domain/entities/user.entity';
-import { AuthServiceError, InvalidCredentialsError } from '../../domain/errors/auth.errors';
+import {
+  AuthServiceError,
+  EmailAlreadyRegisteredError,
+  InvalidCredentialsError,
+} from '../../domain/errors/auth.errors';
 import type {
   AuthSession,
   IAuthRepository,
@@ -30,6 +39,7 @@ const toAuthUserDTO = (raw: BetterAuthUser): AuthUserDTO => ({
 });
 
 const INVALID_CREDENTIALS_STATUSES = new Set([400, 401]);
+const EMAIL_TAKEN_STATUSES = new Set([409, 422]);
 
 /**
  * Repositorio de autenticación sobre Better Auth (authClient -> /api/auth/*).
@@ -45,6 +55,24 @@ export class AuthRepositoryImpl implements IAuthRepository {
     if (error || !data) {
       if (error?.status && INVALID_CREDENTIALS_STATUSES.has(error.status)) {
         throw new InvalidCredentialsError();
+      }
+      throw new AuthServiceError();
+    }
+
+    return { user: new User(toAuthUserDTO(data.user)) };
+  }
+
+  async register(input: RegistroVecinoInput): Promise<AuthSession> {
+    // El rol no se envía: el servidor siempre crea al usuario como `vecino`.
+    const { data, error } = await authClient.signUp.email({
+      name: input.name,
+      email: input.email,
+      password: input.password,
+    });
+
+    if (error || !data) {
+      if (error?.code === 'USER_ALREADY_EXISTS' || (error?.status && EMAIL_TAKEN_STATUSES.has(error.status))) {
+        throw new EmailAlreadyRegisteredError();
       }
       throw new AuthServiceError();
     }
