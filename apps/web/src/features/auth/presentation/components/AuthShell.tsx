@@ -1,6 +1,9 @@
 import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
 import { AuthTabs, type AuthTab } from './AuthTabs';
+import { SocialAuthButtons } from './SocialAuthButtons';
+import Image from 'next/image';
+import logo from '@/app/assets/logo.png';
 
 interface AuthShellProps {
   activeTab: AuthTab;
@@ -19,29 +22,23 @@ export function AuthShell({ activeTab, title, subtitle, children }: AuthShellPro
       <aside className="flex flex-col justify-between gap-8 bg-primary px-6 py-8 text-white sm:px-10 lg:w-1/2 lg:px-16 lg:py-12">
         <Link
           href="/"
-          className="inline-flex w-fit items-center gap-2 text-xs font-medium text-white/90 hover:text-white"
+          className="inline-flex w-fit items-center gap-2 text-xs font-medium text-cream hover:text-white"
         >
           <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
           Volver al inicio
         </Link>
 
-        <div className="space-y-4">
-          <span
-            aria-hidden="true"
-            className="flex h-12 w-12 items-center justify-center rounded-xl bg-cream font-display text-2xl font-bold text-primary"
-          >
-            A
-          </span>
-          <h2 className="font-display text-3xl font-bold leading-tight sm:text-4xl lg:text-5xl">
+        <div>
+          <Image src={logo} alt="Mi Alberdi" width={104} height={106} className="mb-6" />
+          <h2 className="font-display text-3xl sm:text-4xl lg:text-[60px] font-bold leading-tight mb-4">
             Una sola cuenta para todo en Mi Alberdi
           </h2>
-          <p className="max-w-md text-sm text-cream lg:text-base">
-            Guardá tus comercios favoritos, dejá reseñas reales a otros vecinos y administrá todos
-            tus negocios o emprendimientos desde el mismo perfil.
+          <p className="max-w-152 text-[18px] text-cream">
+            Guardá tus comercios favoritos, dejá reseñas reales a otros vecinos y administrá todos tus negocios o emprendimientos desde el mismo perfil.
           </p>
         </div>
 
-        <p className="hidden text-xs font-semibold text-white lg:block">
+        <p className="hidden text-sm font-semibold text-cream lg:block">
           Juan Bautista Alberdi · Plataforma Comercial y Comunitaria
         </p>
       </aside>
@@ -54,6 +51,8 @@ export function AuthShell({ activeTab, title, subtitle, children }: AuthShellPro
             <h1 className="font-display text-2xl font-semibold text-ink">{title}</h1>
             <p className="text-sm text-muted">{subtitle}</p>
           </div>
+
+          <SocialAuthButtons />
 
           {children}
         </div>
