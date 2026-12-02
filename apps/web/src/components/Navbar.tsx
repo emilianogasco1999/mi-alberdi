@@ -5,6 +5,8 @@ import { User as UserIcon, LogOut, ShieldCheck, Store } from 'lucide-react';
 import { useAuthStore } from '@/core/store/auth.store';
 import { Button } from '@/components/ui/button';
 import { useLogoutMutation } from '@/features/auth/presentation/mutations/useLogoutMutation';
+import Image from 'next/image';
+import logoNav from '@/app/assets/logo-nav.png';
 
 export function Navbar() {
   const user = useAuthStore((state) => state.user);
@@ -14,27 +16,14 @@ export function Navbar() {
     <header className="sticky top-0 z-50 w-full border-b border-slate-200 bg-white/90 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
         <Link href="/" className="flex items-center gap-2">
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary font-bold text-white shadow-xs">
-            A
-          </span>
-          <div className="flex flex-col">
-            <span className="text-base font-extrabold tracking-tight text-slate-900 leading-tight">
-              Mi Alberdi
-            </span>
-            <span className="text-[10px] font-medium text-slate-500 uppercase tracking-wider">
-              Tucumán
-            </span>
-          </div>
+          <Image
+            src={logoNav}
+            alt="Mi Alberdi"
+            width={190}
+            height={46}
+            className="h-auto w-[130px] sm:w-[190px]"
+          />
         </Link>
-
-        <nav aria-label="Información institucional" className="hidden items-center gap-6 md:flex">
-          <Link href="/quienes-somos" className="text-sm font-medium text-ink-soft hover:text-primary">
-            Quiénes somos
-          </Link>
-          <Link href="/faq" className="text-sm font-medium text-ink-soft hover:text-primary">
-            FAQ
-          </Link>
-        </nav>
 
         <div className="flex items-center gap-3">
           {user ? (
@@ -67,8 +56,7 @@ export function Navbar() {
                 <Button asChild size="sm">
                   <Link href="/dashboard/negocios/nuevo" className="gap-1.5">
                     <Store className="h-3.5 w-3.5" />
-                    <span className="hidden sm:inline">Publicar mi negocio</span>
-                    <span className="sm:hidden">Publicar</span>
+                    <span>Sumar mi negocio</span>
                   </Link>
                 </Button>
               )}
@@ -87,13 +75,13 @@ export function Navbar() {
             </div>
           ) : (
             <div className="flex items-center gap-2">
-              <Button asChild variant="outline" size="sm">
+              <Button asChild variant="outline" size="sm" className="hidden sm:inline-flex">
                 <Link href="/login">Ingresar</Link>
               </Button>
               <Button asChild size="sm">
                 <Link href="/registro?returnUrl=/dashboard/negocios/nuevo" className="gap-1.5">
                   <Store className="h-3.5 w-3.5" />
-                  <span>Publicar</span>
+                  <span>Sumar mi negocio</span>
                 </Link>
               </Button>
             </div>
