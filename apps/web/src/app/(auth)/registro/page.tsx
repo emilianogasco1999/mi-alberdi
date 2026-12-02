@@ -6,6 +6,11 @@ export const metadata: Metadata = {
   description: 'Creá tu cuenta de vecino en Mi Alberdi y descubrí los negocios de tu barrio',
 };
 
-export default function Page() {
-  return <RegisterPage />;
+interface PageProps {
+  searchParams: Promise<{ returnUrl?: string }>;
+}
+
+export default async function Page({ searchParams }: PageProps) {
+  const { returnUrl } = await searchParams;
+  return <RegisterPage returnUrl={returnUrl} />;
 }

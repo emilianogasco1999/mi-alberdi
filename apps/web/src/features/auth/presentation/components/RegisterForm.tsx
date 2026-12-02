@@ -13,8 +13,12 @@ import { registroVecinoSchema, type RegisterFormValues } from '../validation/reg
 
 const GENERIC_ERROR_MESSAGE = 'No pudimos crear tu cuenta. Intentá de nuevo en unos minutos.';
 
-export function RegisterForm() {
-  const { mutate: registerUser, isPending, isError, error: registerError } = useRegisterMutation();
+interface RegisterFormProps {
+  returnUrl?: string | null;
+}
+
+export function RegisterForm({ returnUrl }: RegisterFormProps) {
+  const { mutate: registerUser, isPending, isError, error: registerError } = useRegisterMutation({ returnUrl });
 
   const {
     register,

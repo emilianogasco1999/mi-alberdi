@@ -91,7 +91,7 @@ export function Navbar() {
                 <Link href="/login">Ingresar</Link>
               </Button>
               <Button asChild size="sm">
-                <Link href="/login" className="gap-1.5">
+                <Link href="/registro?returnUrl=/dashboard/negocios/nuevo" className="gap-1.5">
                   <Store className="h-3.5 w-3.5" />
                   <span>Publicar</span>
                 </Link>
