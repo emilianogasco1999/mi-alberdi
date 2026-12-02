@@ -1,7 +1,28 @@
 export const EMERGENCIAS = [
-  { id: 'policia', nombre: 'Policía', numero: '101' },
-  { id: 'bomberos', nombre: 'Bomberos', numero: '100' },
-  { id: 'salud', nombre: 'Ambulancia / Salud', numero: '107' },
+  {
+    id: 'bomberos',
+    nombre: 'Bomberos Voluntarios',
+    subtitulo: 'Cuartel Central · 24 hs',
+    numero: '100',
+  },
+  {
+    id: 'policia',
+    nombre: 'Policía / Patrulla',
+    subtitulo: 'Comisaría Alberdi · 24 hs',
+    numero: '911',
+  },
+  {
+    id: 'salud',
+    nombre: 'Hospital Alberdi',
+    subtitulo: 'Guardia y Ambulancia',
+    numero: '107',
+  },
+  {
+    id: 'guardia-urbana',
+    nombre: 'Guardia Urbana',
+    subtitulo: 'Patrullaje municipal · 24 hs',
+    numero: '103',
+  },
 ] as const;
 
 export type EmergenciaId = (typeof EMERGENCIAS)[number]['id'];
