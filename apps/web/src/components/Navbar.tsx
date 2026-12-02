@@ -56,7 +56,8 @@ export function Navbar() {
                 <Button asChild size="sm">
                   <Link href="/dashboard/negocios/nuevo" className="gap-1.5">
                     <Store className="h-3.5 w-3.5" />
-                    <span>Sumar mi negocio</span>
+                    <span className="hidden sm:inline">Publicar mi negocio</span>
+                    <span className="sm:hidden">Publicar</span>
                   </Link>
                 </Button>
               )}

@@ -9,8 +9,8 @@ export function LoginPage({ returnUrl }: LoginPageProps) {
   return (
     <AuthShell
       activeTab="login"
-      title="Te damos la bienvenida"
-      subtitle="Elegí cómo preferís ingresar a tu cuenta."
+      title="Ingresá a tu cuenta"
+      subtitle="Gestioná tu comercio, oficio o perfil de vecino"
     >
       <LoginForm returnUrl={returnUrl} />
     </AuthShell>

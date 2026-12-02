@@ -71,17 +71,8 @@ export function LoginForm({ returnUrl }: LoginFormProps) {
           {...register('password')}
         />
 
-        <div className="flex justify-end">
-          <button
-            type="button"
-            className="text-xs font-medium text-primary hover:underline"
-          >
-            ¿Olvidaste tu contraseña?
-          </button>
-        </div>
-
         <Button type="submit" disabled={isPending} className="w-full">
-          {isPending ? 'Ingresando...' : 'Ingresar'}
+          {isPending ? 'Ingresando...' : 'Iniciar sesión'}
         </Button>
       </FieldGroup>
     </form>
