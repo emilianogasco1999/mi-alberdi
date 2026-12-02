@@ -4,7 +4,7 @@ import type { IRolUsuarioService } from '../../domain/ports/rol-usuario.service.
 export class InMemoryRolUsuarioService implements IRolUsuarioService {
   readonly promovidos: string[] = [];
 
-  async promoverVecinoAComerciante(usuarioId: string): Promise<void> {
+  async promoverVecinoAComerciante(usuarioId: string, _tx?: unknown): Promise<void> {
     this.promovidos.push(usuarioId);
   }
 }

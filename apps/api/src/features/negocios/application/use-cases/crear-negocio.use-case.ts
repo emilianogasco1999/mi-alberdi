@@ -24,9 +24,8 @@ export class CrearNegocioUseCase {
       input,
       slug,
       qrCodeToken,
+      (tx) => this.rolUsuarioService.promoverVecinoAComerciante(usuarioId, tx),
     );
-
-    await this.rolUsuarioService.promoverVecinoAComerciante(usuarioId);
 
     return toNegocioResponseDto(created);
   }
