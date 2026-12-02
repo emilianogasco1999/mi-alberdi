@@ -6,6 +6,7 @@ describe('canAccessRoute (guard de rutas privadas)', () => {
   it('vecino puede abrir el formulario de primer negocio y nada más del dashboard', () => {
     assert.equal(canAccessRoute('/dashboard/negocios/nuevo', 'vecino'), true);
     assert.equal(canAccessRoute('/dashboard/negocios/nuevo/', 'vecino'), true);
+    assert.equal(canAccessRoute('/dashboard/negocios/nuevo//', 'vecino'), false);
     assert.equal(canAccessRoute('/dashboard', 'vecino'), false);
     assert.equal(canAccessRoute('/dashboard/negocios/abc/editar', 'vecino'), false);
     assert.equal(canAccessRoute('/dashboard/negocios/nuevo/extra', 'vecino'), false);

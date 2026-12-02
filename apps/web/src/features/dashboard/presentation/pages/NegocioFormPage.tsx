@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
+import { useAuthStore } from '@/core/store/auth.store';
 import { useMisNegocios } from '../hooks/use-negocios-gestion';
 import { NegocioForm } from '../components/negocio-form';
 
@@ -11,16 +12,21 @@ interface NegocioFormPageProps {
 }
 
 function Cascara({ titulo, children }: { titulo: string; children: React.ReactNode }) {
+  const rol = useAuthStore((state) => state.user?.rol);
+  const esVecino = rol === 'vecino';
+  const rutaVolver = esVecino ? '/' : '/dashboard';
+  const textoVolver = esVecino ? 'Volver al inicio' : 'Volver a mis negocios';
+
   return (
     <main className="min-h-[70vh] bg-cream-light px-4 py-12 sm:px-6">
       <div className="mx-auto w-full max-w-2xl space-y-6">
         <header className="space-y-2">
           <Link
-            href="/dashboard"
+            href={rutaVolver}
             className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-            Volver a mis negocios
+            {textoVolver}
           </Link>
           <h1 className="font-display text-3xl font-bold text-ink">{titulo}</h1>
         </header>
