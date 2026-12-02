@@ -1,10 +1,14 @@
 import type { CrearNegocioInput, CreateNegocioInput, NegocioResponseDto } from '@mi-alberdi/shared';
+import type { IRolUsuarioService } from '../../domain/ports/rol-usuario.service.port.js';
 import type { INegociosRepository } from '../../domain/repositories/INegociosRepository.js';
 import { toNegocioResponseDto } from '../helpers/negocio-response.mapper.js';
 import { generateQrToken, generateUniqueSlug } from '../helpers/slug.helper.js';
 
 export class CrearNegocioUseCase {
-  constructor(private readonly repository: INegociosRepository) {}
+  constructor(
+    private readonly repository: INegociosRepository,
+    private readonly rolUsuarioService: IRolUsuarioService,
+  ) {}
 
   async execute(
     usuarioId: string,
@@ -20,6 +24,7 @@ export class CrearNegocioUseCase {
       input,
       slug,
       qrCodeToken,
+      (tx) => this.rolUsuarioService.promoverVecinoAComerciante(usuarioId, tx),
     );
 
     return toNegocioResponseDto(created);

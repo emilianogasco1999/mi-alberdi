@@ -1,13 +1,20 @@
 import assert from 'node:assert/strict';
 import { beforeEach, describe, it } from 'node:test';
-import { ActualizarNegocioSchema, CrearNegocioSchema } from '@mi-alberdi/shared';
+import {
+  ActualizarNegocioSchema,
+  CrearNegocioSchema,
+  type AltaNegocioWizardInput,
+} from '@mi-alberdi/shared';
 import { InMemoryNegociosRepository } from '../../../infrastructure/repositories/in-memory-negocios.repository.js';
+import { InMemoryRolUsuarioService } from '../../../infrastructure/services/in-memory-rol-usuario.service.js';
+import { AltaNegocioWizardUseCase } from '../alta-negocio-wizard.use-case.js';
 import { ActualizarNegocioUseCase } from '../actualizar-negocio.use-case.js';
 import { CrearNegocioUseCase } from '../crear-negocio.use-case.js';
 import { ListarMisNegociosUseCase } from '../listar-mis-negocios.use-case.js';
 
 describe('SUB-BE-03.2: Casos de Uso de Gestión Comercial (Clean Architecture)', () => {
   let repository: InMemoryNegociosRepository;
+  let roles: InMemoryRolUsuarioService;
   let crearNegocioUseCase: CrearNegocioUseCase;
   let listarMisNegociosUseCase: ListarMisNegociosUseCase;
   let actualizarNegocioUseCase: ActualizarNegocioUseCase;
@@ -17,9 +24,37 @@ describe('SUB-BE-03.2: Casos de Uso de Gestión Comercial (Clean Architecture)',
 
   beforeEach(() => {
     repository = new InMemoryNegociosRepository();
-    crearNegocioUseCase = new CrearNegocioUseCase(repository);
+    roles = new InMemoryRolUsuarioService();
+    crearNegocioUseCase = new CrearNegocioUseCase(repository, roles);
     listarMisNegociosUseCase = new ListarMisNegociosUseCase(repository);
     actualizarNegocioUseCase = new ActualizarNegocioUseCase(repository);
+  });
+
+  describe('Promoción de rol del propietario (HU-08)', () => {
+    it('CrearNegocioUseCase solicita promover al propietario tras crear el negocio', async () => {
+      await crearNegocioUseCase.execute(
+        COMERCIANTE_A_ID,
+        CrearNegocioSchema.parse({
+          nombre: 'Almacén del Barrio',
+          tipo: 'COMERCIO',
+          telefono: '+54 9 3865 112233',
+          direccion: 'Av. Campero 450',
+        }),
+      );
+
+      assert.deepEqual(roles.promovidos, [COMERCIANTE_A_ID]);
+    });
+
+    it('AltaNegocioWizardUseCase solicita promover al propietario tras crear el negocio', async () => {
+      const wizard = new AltaNegocioWizardUseCase(repository, roles);
+
+      await wizard.execute(COMERCIANTE_B_ID, {
+        negocio: { nombreComercial: 'Panadería La Espiga' },
+        ubicacionPrincipal: { nombreSucursal: 'Casa Central', direccionEscrita: 'Av. Campero 100' },
+      } as AltaNegocioWizardInput);
+
+      assert.deepEqual(roles.promovidos, [COMERCIANTE_B_ID]);
+    });
   });
 
   describe('CrearNegocioUseCase', () => {

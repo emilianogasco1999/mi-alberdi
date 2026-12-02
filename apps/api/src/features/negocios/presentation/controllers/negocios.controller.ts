@@ -21,6 +21,8 @@ import {
   SubirAssetsNegocioUseCase,
   type ArchivosNegocio,
 } from '../../application/use-cases/subir-assets-negocio.use-case.js';
+import type { IRolUsuarioService } from '../../domain/ports/rol-usuario.service.port.js';
+import { PrismaRolUsuarioService } from '../../infrastructure/services/prisma-rol-usuario.service.js';
 
 export class NegociosController {
   private readonly repository: INegociosRepository;
@@ -37,13 +39,18 @@ export class NegociosController {
   private readonly vincularMetodosPagoUseCase: VincularMetodosPagoUseCase;
   private readonly subirAssetsUseCase: SubirAssetsNegocioUseCase;
 
-  constructor(repository?: INegociosRepository, storage?: IStorageService) {
+  constructor(
+    repository?: INegociosRepository,
+    storage?: IStorageService,
+    rolUsuarioService?: IRolUsuarioService,
+  ) {
     this.repository = repository ?? new NegociosRepositoryImpl();
+    const roles = rolUsuarioService ?? new PrismaRolUsuarioService();
     this.subirAssetsUseCase = new SubirAssetsNegocioUseCase(storage ?? new S3StorageServiceImpl());
-    this.altaWizardUseCase = new AltaNegocioWizardUseCase(this.repository);
+    this.altaWizardUseCase = new AltaNegocioWizardUseCase(this.repository, roles);
     this.getDetalleUseCase = new GetNegocioDetalleUseCase(this.repository);
     this.getPublicoUseCase = new GetNegocioPublicoUseCase(this.repository);
-    this.crearNegocioUseCase = new CrearNegocioUseCase(this.repository);
+    this.crearNegocioUseCase = new CrearNegocioUseCase(this.repository, roles);
     this.listarMisNegociosUseCase = new ListarMisNegociosUseCase(this.repository);
     this.actualizarNegocioUseCase = new ActualizarNegocioUseCase(this.repository);
     this.createSucursalUseCase = new CreateSucursalUseCase(this.repository);

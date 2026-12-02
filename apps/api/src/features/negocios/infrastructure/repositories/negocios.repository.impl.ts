@@ -48,6 +48,7 @@ export class NegociosRepositoryImpl implements INegociosRepository {
     input: AltaNegocioWizardInput,
     slug: string,
     qrCodeToken: string,
+    afterCreate?: (tx: unknown) => Promise<void>,
   ): Promise<NegocioDTO> {
     return prisma.$transaction(async (tx) => {
       const { negocio: n, ubicacionPrincipal: u, horarios, metodosPagoIds } = input;
@@ -137,6 +138,10 @@ export class NegociosRepositoryImpl implements INegociosRepository {
         });
       }
 
+      if (afterCreate) {
+        await afterCreate(tx);
+      }
+
       const res = await this.findById(negocio.id, tx);
       return res!;
     });
@@ -147,6 +152,7 @@ export class NegociosRepositoryImpl implements INegociosRepository {
     input: CreateNegocioInput | CrearNegocioInput,
     slug: string,
     qrCodeToken: string,
+    afterCreate?: (tx: unknown) => Promise<void>,
   ): Promise<NegocioDTO> {
     return prisma.$transaction(async (tx) => {
       const n = input as CreateNegocioInput & Partial<CrearNegocioInput>;
@@ -229,6 +235,10 @@ export class NegociosRepositoryImpl implements INegociosRepository {
             metodoPagoId,
           })),
         });
+      }
+
+      if (afterCreate) {
+        await afterCreate(tx);
       }
 
       const res = await this.findById(negocio.id, tx);

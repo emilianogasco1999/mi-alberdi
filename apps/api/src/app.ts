@@ -6,7 +6,10 @@ import swaggerJsdoc from 'swagger-jsdoc';
 import swaggerUi from 'swagger-ui-express';
 import { envs } from '@config/environment.js';
 import { auditContextMiddleware } from '@core/presentation/middlewares/auditContext.middleware.js';
-import { generalRateLimiter } from '@core/presentation/middlewares/rateLimiter.middleware.js';
+import {
+  generalRateLimiter,
+  signUpRateLimiter,
+} from '@core/presentation/middlewares/rateLimiter.middleware.js';
 import { errorHandler } from '@core/presentation/middlewares/errorHandler.middleware.js';
 import { toNodeHandler } from 'better-auth/node';
 import { auth } from '@core/infrastructure/auth/better-auth.config.js';
@@ -79,6 +82,7 @@ export const createApp = (): Express => {
   });
 
   // Rutas de Autenticación (Better Auth)
+  app.use('/api/auth/sign-up/email', signUpRateLimiter);
   app.all('/api/auth', toNodeHandler(auth));
   app.all('/api/auth/*', toNodeHandler(auth));
   app.use('/api/taxonomia', TaxonomiaRoutes());
