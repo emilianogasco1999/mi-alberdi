@@ -7,6 +7,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import type { NegocioResponseDto } from '@mi-alberdi/shared';
 import { InputField } from '@/components/Form/InputField';
 import { Button } from '@/components/ui/button';
+import { useAuthStore } from '@/core/store/auth.store';
 import { cn } from '@/lib/utils';
 import { TIPOS_PERFIL_FORM } from '../../domain/constants/negocio-form';
 import { negocioFormSchema, type NegocioFormValues } from '../../domain/schemas/negocio-form.schema';
@@ -32,6 +33,8 @@ function MensajeError({ id, mensaje }: { id: string; mensaje?: string }) {
 
 export function NegocioForm({ negocio }: NegocioFormProps) {
   const esEdicion = Boolean(negocio);
+  const rol = useAuthStore((state) => state.user?.rol);
+  const rutaCancelar = rol === 'vecino' ? '/' : '/dashboard';
   const { mutate: guardar, isPending } = useGuardarNegocio();
   const rubros = useRubros();
   const [logo, setLogo] = useState<File | null>(null);
@@ -204,7 +207,7 @@ export function NegocioForm({ negocio }: NegocioFormProps) {
               : 'Publicar negocio'}
         </Button>
         <Button asChild variant="outline">
-          <Link href="/dashboard" aria-disabled={isPending}>
+          <Link href={rutaCancelar} aria-disabled={isPending}>
             Cancelar
           </Link>
         </Button>
