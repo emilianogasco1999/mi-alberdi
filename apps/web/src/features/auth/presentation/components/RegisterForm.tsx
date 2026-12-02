@@ -69,7 +69,6 @@ export function RegisterForm({ returnUrl }: RegisterFormProps) {
           label="Contraseña"
           autoComplete="new-password"
           placeholder="••••••••"
-          hint="Mínimo 8 caracteres"
           disabled={isPending}
           error={errors.password?.message}
           {...register('password')}
