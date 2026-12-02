@@ -40,6 +40,7 @@ export class InMemoryNegociosRepository implements INegociosRepository {
     input: AltaNegocioWizardInput,
     slug: string,
     qrCodeToken: string,
+    afterCreate?: (tx: unknown) => Promise<void>,
   ): Promise<NegocioDTO> {
     return this.createSimple(
       propietarioId,
@@ -50,6 +51,7 @@ export class InMemoryNegociosRepository implements INegociosRepository {
       },
       slug,
       qrCodeToken,
+      afterCreate,
     );
   }
 
@@ -58,6 +60,7 @@ export class InMemoryNegociosRepository implements INegociosRepository {
     input: CreateNegocioInput | CrearNegocioInput,
     slug: string,
     qrCodeToken: string,
+    afterCreate?: (tx: unknown) => Promise<void>,
   ): Promise<NegocioDTO> {
     const id = crypto.randomUUID();
     const now = new Date().toISOString();
@@ -143,6 +146,10 @@ export class InMemoryNegociosRepository implements INegociosRepository {
       horarios: [],
       metodosPago: [],
     };
+
+    if (afterCreate) {
+      await afterCreate(undefined);
+    }
 
     this.negocios.set(id, record);
     return record;

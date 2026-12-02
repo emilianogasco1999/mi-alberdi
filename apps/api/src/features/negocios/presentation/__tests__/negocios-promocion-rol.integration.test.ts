@@ -7,7 +7,10 @@ import { auth } from '@core/infrastructure/auth/better-auth.config.js';
 import { prisma } from '@core/infrastructure/database/prisma.service.js';
 import { errorHandler } from '@core/presentation/middlewares/errorHandler.middleware.js';
 import { InMemoryNegociosRepository } from '../../infrastructure/repositories/in-memory-negocios.repository.js';
+import { NegociosRepositoryImpl } from '../../infrastructure/repositories/negocios.repository.impl.js';
+import { PrismaRolUsuarioService } from '../../infrastructure/services/prisma-rol-usuario.service.js';
 import { InMemoryStorageService } from '../../../storage/infrastructure/services/in-memory-storage.service.js';
+import type { IRolUsuarioService } from '../../domain/ports/rol-usuario.service.port.js';
 import { NegociosRoutes } from '../routes/negocios.routes.js';
 
 const RUN_ID = Date.now();
@@ -55,6 +58,9 @@ describe('Integración: promoción de rol al crear el primer negocio (HU-08 / SU
   });
 
   after(async () => {
+    await prisma.negocio.deleteMany({
+      where: { propietario: { email: { endsWith: `-${RUN_ID}@test.mialberdi.local` } } },
+    });
     await prisma.user.deleteMany({
       where: { email: { endsWith: `-${RUN_ID}@test.mialberdi.local` } },
     });
@@ -88,5 +94,55 @@ describe('Integración: promoción de rol al crear el primer negocio (HU-08 / SU
       assert.equal(res.status, 201, `${rol} debería poder crear`);
       assert.equal(await rolDe(rol), rol, `${rol} no debe cambiar de rol`);
     }
+  });
+
+  it('4. rollback transaccional: si falla la promoción no queda negocio huérfano y el reintento crea exactamente uno', async () => {
+    await prisma.user.update({ where: { email: emailFor('vecino') }, data: { role: 'vecino' } });
+    const vecino = await prisma.user.findUniqueOrThrow({ where: { email: emailFor('vecino') } });
+
+    const realRoles = new PrismaRolUsuarioService();
+    let intentos = 0;
+    const failOnceRolService: IRolUsuarioService = {
+      async promoverVecinoAComerciante(usuarioId: string, tx?: unknown) {
+        intentos += 1;
+        if (intentos === 1) {
+          throw new Error('Error transitorio simulado al promover rol');
+        }
+        return realRoles.promoverVecinoAComerciante(usuarioId, tx);
+      },
+    };
+
+    const txApp = express();
+    txApp.use(express.json());
+    txApp.use(
+      '/api/negocios',
+      NegociosRoutes(new NegociosRepositoryImpl(), new InMemoryStorageService(), failOnceRolService),
+    );
+    txApp.use(errorHandler);
+
+    const nombreNegocio = `Almacén Transacción ${RUN_ID}`;
+    const intento1 = await request(txApp)
+      .post('/api/negocios')
+      .set('Cookie', cookiesByRole.get('vecino') ?? [])
+      .field('nombre', nombreNegocio)
+      .field('tipo', 'COMERCIO')
+      .field('telefono', '+54 9 3865 123456')
+      .field('direccion', 'Av. Campero 450, Alberdi');
+
+    assert.equal(intento1.status, 500);
+    assert.equal(await prisma.negocio.count({ where: { propietarioId: vecino.id } }), 0);
+    assert.equal(await rolDe('vecino'), 'vecino');
+
+    const intento2 = await request(txApp)
+      .post('/api/negocios')
+      .set('Cookie', cookiesByRole.get('vecino') ?? [])
+      .field('nombre', nombreNegocio)
+      .field('tipo', 'COMERCIO')
+      .field('telefono', '+54 9 3865 123456')
+      .field('direccion', 'Av. Campero 450, Alberdi');
+
+    assert.equal(intento2.status, 201);
+    assert.equal(await prisma.negocio.count({ where: { propietarioId: vecino.id } }), 1);
+    assert.equal(await rolDe('vecino'), 'comerciante');
   });
 });

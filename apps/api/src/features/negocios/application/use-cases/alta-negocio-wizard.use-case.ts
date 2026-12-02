@@ -18,8 +18,8 @@ export class AltaNegocioWizardUseCase {
       input,
       slug,
       qrCodeToken,
+      (tx) => this.rolUsuarioService.promoverVecinoAComerciante(propietarioId, tx),
     );
-    await this.rolUsuarioService.promoverVecinoAComerciante(propietarioId);
 
     return negocio;
   }

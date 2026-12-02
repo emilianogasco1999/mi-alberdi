@@ -14,14 +14,16 @@ import { validateRequest } from '@core/presentation/middlewares/validateRequest.
 import { NegociosController } from '../controllers/negocios.controller.js';
 import { uploadNegocioAssets } from '../middlewares/upload-negocio-assets.middleware.js';
 import type { INegociosRepository } from '../../domain/repositories/INegociosRepository.js';
+import type { IRolUsuarioService } from '../../domain/ports/rol-usuario.service.port.js';
 import type { IStorageService } from '../../../storage/domain/services/IStorageService.js';
 
 export const NegociosRoutes = (
   repository?: INegociosRepository,
   storage?: IStorageService,
+  rolUsuarioService?: IRolUsuarioService,
 ): Router => {
   const router = Router();
-  const controller = new NegociosController(repository, storage);
+  const controller = new NegociosController(repository, storage, rolUsuarioService);
 
   // 1. Rutas públicas
   router.get('/publico/:identificador', catchedAsync(controller.getPublico));
