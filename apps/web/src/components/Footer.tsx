@@ -2,7 +2,7 @@ import Link from 'next/link';
 
 const ENLACES = [
   { href: '/quienes-somos', label: 'Quiénes somos' },
-  { href: '/faq', label: 'Preguntas frecuentes' },
+  { href: '/quienes-somos#preguntas-frecuentes', label: 'Preguntas frecuentes' },
 ] as const;
 
 export function Footer() {
