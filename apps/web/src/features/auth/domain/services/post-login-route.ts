@@ -3,7 +3,6 @@ import type { RolUsuario } from '@mi-alberdi/shared';
 export function getHomeRouteForRole(rol: RolUsuario): string {
   switch (rol) {
     case 'admin':
-      return '/admin';
     case 'comerciante':
       return '/dashboard';
     default:

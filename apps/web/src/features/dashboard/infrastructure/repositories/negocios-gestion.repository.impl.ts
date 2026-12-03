@@ -51,6 +51,7 @@ export class NegociosGestionRepositoryImpl implements INegociosGestionRepository
     // are blank are otherwise omitted.
     if (values.descripcion || id) formData.append('descripcion', values.descripcion ?? '');
     if (values.instagram) formData.append('instagram', values.instagram);
+    if (!id && values.propietarioId) formData.append('propietarioId', values.propietarioId);
     if (logo) formData.append('logo', logo);
     if (banner) formData.append('banner', banner);
 

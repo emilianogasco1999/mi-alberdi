@@ -21,6 +21,7 @@ export const negocioFormSchema = z.object({
   direccion: direccionNegocioFieldSchema,
   descripcion: z.string().trim().max(2000, 'Máximo 2000 caracteres').optional(),
   instagram: z.preprocess(vacioAUndefined, instagramNegocioFieldSchema),
+  propietarioId: z.string().trim().optional(),
 });
 
 export type NegocioFormValues = z.infer<typeof negocioFormSchema>;
