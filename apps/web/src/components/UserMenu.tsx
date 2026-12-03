@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import { ChevronDown, LogOut, ShieldCheck, User as UserIcon } from 'lucide-react';
+import { ChevronDown, Loader2, LogOut, ShieldCheck, User as UserIcon } from 'lucide-react';
 import type { AuthUserDTO } from '@mi-alberdi/shared';
 import { cn } from '@/lib/utils';
 
@@ -217,8 +217,12 @@ export function UserMenu({ user, onLogout, isLoggingOut = false }: UserMenuProps
               }}
               className="flex w-full items-center gap-2.5 rounded-[8px] px-3 py-2 text-left text-sm font-medium text-ink-soft transition-colors hover:bg-red-50 hover:text-red-700 focus-visible:bg-red-50 focus-visible:text-red-700 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50"
             >
-              <LogOut className="h-4 w-4" aria-hidden="true" />
-              {isLoggingOut ? 'Cerrando sesión...' : 'Cerrar sesión'}
+              {isLoggingOut ? (
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <LogOut className="h-4 w-4" aria-hidden="true" />
+              )}
+              Cerrar sesión
             </button>
           </div>
         </div>

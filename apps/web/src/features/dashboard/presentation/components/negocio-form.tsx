@@ -269,14 +269,16 @@ export function NegocioForm({
       {esModal ? (
         <div className="mt-6 flex flex-col gap-2">
           <Button type="submit" disabled={isPending} className="w-full">
-            {isPending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-            {isPending
-              ? esEdicion
-                ? 'Guardando…'
-                : 'Publicando…'
-              : esEdicion
-                ? 'Guardar cambios'
-                : 'Publicar negocio'}
+            {isPending ? (
+              <Loader2
+                className="h-4 w-4 animate-spin"
+                aria-label={esEdicion ? 'Guardando cambios' : 'Publicando negocio'}
+              />
+            ) : esEdicion ? (
+              'Guardar cambios'
+            ) : (
+              'Publicar negocio'
+            )}
           </Button>
           {onCancel && (
             <Button
@@ -293,14 +295,16 @@ export function NegocioForm({
       ) : (
         <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-hairline pt-6">
           <Button type="submit" disabled={isPending}>
-            {isPending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-            {isPending
-              ? esEdicion
-                ? 'Guardando…'
-                : 'Publicando…'
-              : esEdicion
-                ? 'Guardar cambios'
-                : 'Publicar negocio'}
+            {isPending ? (
+              <Loader2
+                className="h-4 w-4 animate-spin"
+                aria-label={esEdicion ? 'Guardando cambios' : 'Publicando negocio'}
+              />
+            ) : esEdicion ? (
+              'Guardar cambios'
+            ) : (
+              'Publicar negocio'
+            )}
           </Button>
           <Button asChild variant="outline">
             <Link href={rutaCancelar} aria-disabled={isPending}>

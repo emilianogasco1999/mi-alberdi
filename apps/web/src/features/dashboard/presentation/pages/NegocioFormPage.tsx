@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
+import { FormSkeleton } from '@/components/ui/skeleton';
 import { useAuthStore } from '@/core/store/auth.store';
 import { useMisNegocios } from '../hooks/use-negocios-gestion';
 import { NegocioForm } from '../components/negocio-form';
@@ -54,9 +55,7 @@ export function NegocioFormPage({ negocioId, initialPropietarioId }: NegocioForm
   if (consulta.isPending) {
     return (
       <Cascara titulo="Editar negocio">
-        <p role="status" className="text-sm text-muted">
-          Cargando tu negocio…
-        </p>
+        <FormSkeleton label="Cargando tu negocio" />
       </Cascara>
     );
   }

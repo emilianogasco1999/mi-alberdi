@@ -1,9 +1,34 @@
 'use client';
 
+import dynamic from 'next/dynamic';
+import { ListRowSkeleton } from '@/components/ui/skeleton';
 import { useSession } from '@/lib/auth-client';
 import { useAuthStore } from '@/core/store/auth.store';
-import { AdminDashboardView, type AdminTab } from '@/features/admin/presentation/components/AdminDashboardView';
-import { MisNegocios } from '../components/mis-negocios';
+import type { AdminTab } from '@/features/admin/presentation/components/AdminDashboardView';
+
+const AdminDashboardView = dynamic(
+  () =>
+    import('@/features/admin/presentation/components/AdminDashboardView').then(
+      (mod) => mod.AdminDashboardView,
+    ),
+  {
+    loading: () => (
+      <main className="min-h-[70vh] bg-white px-4 py-10 sm:px-6 lg:py-12">
+        <div className="mx-auto w-full max-w-6xl space-y-8">
+          <ListRowSkeleton count={5} label="Cargando panel de administración" />
+        </div>
+      </main>
+    ),
+  },
+);
+
+const MisNegocios = dynamic(
+  () =>
+    import('../components/mis-negocios').then((mod) => mod.MisNegocios),
+  {
+    loading: () => <ListRowSkeleton count={3} label="Cargando tus negocios" />,
+  },
+);
 
 interface DashboardPageProps {
   initialTab?: AdminTab;

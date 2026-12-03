@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -8,6 +9,7 @@ import {
   Briefcase,
   ChevronDown,
   LayoutGrid,
+  Loader2,
   Plus,
   Search,
   ShieldCheck,
@@ -35,12 +37,32 @@ import {
 import { Pagination } from '@/components/ui/pagination';
 import { ResponsiveModal } from '@/components/ui/responsive-modal';
 import { ScrollableList } from '@/components/ui/scrollable-list';
+import { FormSkeleton, ListRowSkeleton } from '@/components/ui/skeleton';
 import { useLogoutMutation } from '@/features/auth/presentation/mutations/useLogoutMutation';
-import { MisNegocios } from '@/features/dashboard/presentation/components/mis-negocios';
-import { NegocioForm } from '@/features/dashboard/presentation/components/negocio-form';
-import { CrearComercianteForm } from '../../components/crear-comerciante-form';
 import { useUsuariosAdmin } from '../hooks/useUsuariosAdmin';
 import { cn } from '@/lib/utils';
+
+const MisNegocios = dynamic(
+  () =>
+    import('@/features/dashboard/presentation/components/mis-negocios').then(
+      (mod) => mod.MisNegocios,
+    ),
+  { loading: () => <ListRowSkeleton count={3} label="Cargando tus negocios" /> },
+);
+
+const NegocioForm = dynamic(
+  () =>
+    import('@/features/dashboard/presentation/components/negocio-form').then(
+      (mod) => mod.NegocioForm,
+    ),
+  { loading: () => <FormSkeleton label="Cargando formulario de comercio" /> },
+);
+
+const CrearComercianteForm = dynamic(
+  () =>
+    import('../../components/crear-comerciante-form').then((mod) => mod.CrearComercianteForm),
+  { loading: () => <FormSkeleton label="Cargando formulario de usuario" /> },
+);
 
 export type AdminTab = 'pendientes' | 'activos' | 'usuarios' | 'reportes' | 'mis-negocios';
 
@@ -263,8 +285,12 @@ export function AdminDashboardView({ nombre, initialTab = 'pendientes' }: AdminD
               onClick={() => logout()}
               className="flex w-full items-center gap-3 rounded-[10px] px-3.5 py-2.5 text-left text-sm font-medium text-muted transition-colors hover:bg-surface-faint hover:text-ink disabled:opacity-50"
             >
-              <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>{isLoggingOut ? 'Cerrando sesión...' : 'Cerrar sesión'}</span>
+              {isLoggingOut ? (
+                <Loader2 className="h-4 w-4 shrink-0 animate-spin" aria-hidden="true" />
+              ) : (
+                <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
+              )}
+              <span>Cerrar sesión</span>
             </button>
           </aside>
 
@@ -313,11 +339,7 @@ export function AdminDashboardView({ nombre, initialTab = 'pendientes' }: AdminD
                 </div>
 
                 {verificacionesQuery.isPending ? (
-                  <div className="rounded-card border border-hairline bg-surface-faint px-6 py-10 text-center">
-                    <p role="status" className="text-sm text-muted">
-                      Cargando solicitudes pendientes...
-                    </p>
-                  </div>
+                  <ListRowSkeleton count={5} label="Cargando solicitudes pendientes" />
                 ) : verificacionesQuery.isError ? (
                   <div
                     role="alert"
@@ -440,11 +462,7 @@ export function AdminDashboardView({ nombre, initialTab = 'pendientes' }: AdminD
                 </div>
 
                 {negociosActivosQuery.isPending ? (
-                  <div className="rounded-card border border-hairline bg-surface-faint px-6 py-10 text-center">
-                    <p role="status" className="text-sm text-muted">
-                      Cargando negocios activos...
-                    </p>
-                  </div>
+                  <ListRowSkeleton count={5} label="Cargando negocios activos" />
                 ) : negociosActivosQuery.isError ? (
                   <div
                     role="alert"
@@ -558,11 +576,7 @@ export function AdminDashboardView({ nombre, initialTab = 'pendientes' }: AdminD
                 </div>
 
                 {usuariosQuery.isPending ? (
-                  <div className="rounded-card border border-hairline bg-surface-faint px-6 py-10 text-center">
-                    <p role="status" className="text-sm text-muted">
-                      Cargando usuarios...
-                    </p>
-                  </div>
+                  <ListRowSkeleton count={5} label="Cargando usuarios" />
                 ) : usuariosQuery.isError ? (
                   <div
                     role="alert"
@@ -650,11 +664,7 @@ export function AdminDashboardView({ nombre, initialTab = 'pendientes' }: AdminD
                 </h2>
 
                 {reportesQuery.isPending ? (
-                  <div className="rounded-card border border-hairline bg-surface-faint px-6 py-10 text-center">
-                    <p role="status" className="text-sm text-muted">
-                      Cargando reportes...
-                    </p>
-                  </div>
+                  <ListRowSkeleton count={5} label="Cargando reportes" />
                 ) : reportesQuery.isError ? (
                   <div
                     role="alert"
