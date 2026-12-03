@@ -5,6 +5,11 @@ export const metadata: Metadata = {
   title: 'Agregar negocio | Mi Alberdi',
 };
 
-export default function Page() {
-  return <NegocioFormPage />;
+export default async function Page({
+  searchParams,
+}: {
+  searchParams: Promise<{ propietarioId?: string }>;
+}) {
+  const { propietarioId } = await searchParams;
+  return <NegocioFormPage initialPropietarioId={propietarioId} />;
 }

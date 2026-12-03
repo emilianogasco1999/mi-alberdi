@@ -34,17 +34,25 @@ export function useRubros() {
   });
 }
 
-/** Creates or edits a business, then refreshes the list and returns to the dashboard. */
-export function useGuardarNegocio() {
+/** Creates or edits a business, then refreshes the lists and runs optional callback or returns to dashboard. */
+export function useGuardarNegocio(options?: { onSuccess?: () => void }) {
   const queryClient = useQueryClient();
   const router = useRouter();
 
   return useMutation({
     mutationFn: (input: GuardarNegocioInput) => guardarNegocio.execute(input),
     onSuccess: async (negocio, { id }) => {
-      await queryClient.invalidateQueries({ queryKey: MIS_NEGOCIOS_KEY });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: MIS_NEGOCIOS_KEY }),
+        queryClient.invalidateQueries({ queryKey: ['admin', 'negocios-activos'] }),
+        queryClient.invalidateQueries({ queryKey: ['admin', 'usuarios'] }),
+      ]);
       toast.success(id ? 'Cambios guardados' : `"${negocio.nombreComercial}" ya está publicado`);
-      router.push('/dashboard');
+      if (options?.onSuccess) {
+        options.onSuccess();
+      } else {
+        router.push('/dashboard');
+      }
     },
     onError: (error: unknown) => {
       // API messages are already user-facing Spanish (file too large, invalid format, rubro...).
