@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
@@ -17,15 +18,25 @@ interface UseRegisterMutationOptions {
 export function useRegisterMutation({ returnUrl }: UseRegisterMutationOptions = {}) {
   const router = useRouter();
   const setSession = useAuthStore((state) => state.setSession);
+  const [isRedirecting, setIsRedirecting] = useState(false);
 
   const registerUseCase = new RegisterUseCase(new AuthRepositoryImpl());
 
-  return useMutation({
+  const mutation = useMutation({
     mutationFn: (input: RegistroVecinoInput) => registerUseCase.execute(input),
     onSuccess: (session) => {
+      setIsRedirecting(true);
       setSession(session.user.toDTO());
       toast.success(`¡Bienvenido a Mi Alberdi, ${session.user.nombreCompleto}!`);
-      router.push(resolvePostLoginRoute(session.user.rol, returnUrl));
+      router.replace(resolvePostLoginRoute(session.user.rol, returnUrl));
+    },
+    onError: () => {
+      setIsRedirecting(false);
     },
   });
+
+  return {
+    ...mutation,
+    isPending: mutation.isPending || isRedirecting,
+  };
 }

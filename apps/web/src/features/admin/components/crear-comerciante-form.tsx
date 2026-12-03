@@ -122,8 +122,11 @@ export function CrearComercianteForm() {
           </div>
 
           <Button type="submit" disabled={isPending} className="mt-2 w-full">
-            {isPending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-            {isPending ? 'Creando cuenta...' : 'Crear cuenta de comerciante'}
+            {isPending ? (
+              <Loader2 className="h-4 w-4 animate-spin" aria-label="Creando cuenta" />
+            ) : (
+              'Crear cuenta de comerciante'
+            )}
           </Button>
         </FieldGroup>
       </form>

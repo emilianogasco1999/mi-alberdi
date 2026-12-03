@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
@@ -9,20 +10,27 @@ import { AuthRepositoryImpl } from '../../infrastructure/repositories/auth.repos
 export function useLogoutMutation() {
   const router = useRouter();
   const clearSession = useAuthStore((state) => state.clearSession);
+  const [isRedirecting, setIsRedirecting] = useState(false);
   const authRepository = new AuthRepositoryImpl();
 
-  return useMutation({
+  const mutation = useMutation({
     mutationFn: () => authRepository.logout(),
     onSuccess: () => {
+      setIsRedirecting(true);
       clearSession();
       toast.success('Sesión cerrada correctamente');
-      router.push('/');
+      router.replace('/');
     },
     onError: () => {
       // Incluso si la API falla, limpiamos la sesión localmente
+      setIsRedirecting(true);
       clearSession();
-      router.push('/');
+      router.replace('/');
     },
   });
-}
 
+  return {
+    ...mutation,
+    isPending: mutation.isPending || isRedirecting,
+  };
+}

@@ -1,6 +1,6 @@
 'use client';
 
-import { AlertCircle } from 'lucide-react';
+import { AlertCircle, Loader2 } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { InputField } from '@/components/Form/InputField';
@@ -72,7 +72,11 @@ export function LoginForm({ returnUrl }: LoginFormProps) {
         />
 
         <Button type="submit" disabled={isPending} className="w-full">
-          {isPending ? 'Ingresando...' : 'Iniciar sesión'}
+          {isPending ? (
+            <Loader2 className="h-4 w-4 animate-spin" aria-label="Ingresando" />
+          ) : (
+            'Iniciar sesión'
+          )}
         </Button>
       </FieldGroup>
     </form>
