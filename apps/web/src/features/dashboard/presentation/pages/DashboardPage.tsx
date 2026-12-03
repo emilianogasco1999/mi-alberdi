@@ -1,12 +1,29 @@
 'use client';
 
 import { useSession } from '@/lib/auth-client';
+import { useAuthStore } from '@/core/store/auth.store';
+import { AdminDashboardView, type AdminTab } from '@/features/admin/presentation/components/AdminDashboardView';
 import { MisNegocios } from '../components/mis-negocios';
 
-/** Merchant home: the businesses owned by the logged-in user (1:N). */
-export function DashboardPage() {
+interface DashboardPageProps {
+  initialTab?: AdminTab;
+}
+
+/**
+ * Panel unificado:
+ * - admin: Panel de moderación, alta de usuarios/comercios y sus propios negocios.
+ * - comerciante: Sus comercios y oficios (1:N).
+ */
+export function DashboardPage({ initialTab }: DashboardPageProps) {
   const { data: sesion } = useSession();
-  const nombre = sesion?.user.name?.split(' ')[0];
+  const storeUser = useAuthStore((state) => state.user);
+
+  const role = (sesion?.user as { role?: string | null } | undefined)?.role ?? storeUser?.rol;
+  const nombre = sesion?.user.name?.split(' ')[0] ?? storeUser?.nombre;
+
+  if (role === 'admin') {
+    return <AdminDashboardView nombre={nombre} initialTab={initialTab} />;
+  }
 
   return (
     <main className="min-h-[70vh] bg-cream-light px-4 py-12 sm:px-6">
