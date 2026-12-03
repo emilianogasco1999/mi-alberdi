@@ -1,9 +1,6 @@
 import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
 import { AuthTabs, type AuthTab } from './AuthTabs';
-import { SocialAuthButtons } from './SocialAuthButtons';
-import Image from 'next/image';
-import logo from '@/app/assets/logo.png';
 
 interface AuthShellProps {
   activeTab: AuthTab;
@@ -22,7 +19,7 @@ export function AuthShell({ activeTab, title, subtitle, children }: AuthShellPro
       <aside className="flex flex-col justify-between gap-8 bg-primary px-6 py-8 text-white sm:px-10 lg:w-1/2 lg:px-16 lg:py-12">
         <Link
           href="/"
-          className="inline-flex w-fit items-center gap-2 text-xs font-medium text-cream hover:text-white"
+          className="inline-flex w-fit items-center gap-2 text-xs font-medium text-white/90 hover:text-white"
         >
           <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
           Volver al inicio
@@ -52,8 +49,6 @@ export function AuthShell({ activeTab, title, subtitle, children }: AuthShellPro
             <h1 className="font-display text-2xl font-semibold text-ink">{title}</h1>
             <p className="text-sm text-muted">{subtitle}</p>
           </div>
-
-          <SocialAuthButtons />
 
           {children}
         </div>
