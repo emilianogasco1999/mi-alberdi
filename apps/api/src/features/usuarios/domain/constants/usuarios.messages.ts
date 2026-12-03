@@ -7,4 +7,8 @@ export const usuariosMessages = {
     statusCode: 201,
     message: 'Usuario comerciante creado exitosamente',
   },
+  listarExitoso: {
+    statusCode: 200,
+    message: 'Usuarios listados exitosamente',
+  },
 } as const;

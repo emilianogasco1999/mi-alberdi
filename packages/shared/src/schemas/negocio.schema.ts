@@ -442,6 +442,7 @@ const crearNegocioObjectSchema = z
     aceptaCuotas: z.boolean().default(false),
     politicaCambios: z.string().trim().max(1000, 'Máximo 1000 caracteres').optional().nullable(),
     metodosPagoIds: z.array(z.string().uuid('ID de método de pago inválido')).optional(),
+    propietarioId: z.string().trim().min(1).optional(),
   })
   .transform((data) => {
     const tipoPerfil = (data.tipoPerfil ?? data.tipo.toLowerCase()) as TipoPerfilComercial;
@@ -503,6 +504,7 @@ const actualizarNegocioObjectSchema = z
     aceptaCuotas: z.boolean().optional(),
     politicaCambios: z.string().trim().max(1000, 'Máximo 1000 caracteres').optional().nullable(),
     metodosPagoIds: z.array(z.string().uuid('ID de método de pago inválido')).optional(),
+    propietarioId: z.string().trim().min(1).optional(),
   })
   .transform((data) => {
     const out: Record<string, unknown> = { ...data };

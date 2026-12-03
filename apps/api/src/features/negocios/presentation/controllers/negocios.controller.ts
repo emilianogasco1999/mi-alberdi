@@ -1,6 +1,8 @@
 import type { Request, Response } from 'express';
+import { z } from 'zod';
+import { prisma } from '@core/infrastructure/database/prisma.service.js';
 import { response } from '@core/presentation/utils/response.js';
-import { UnauthorizedError } from '@core/domain/errors/appErrors.js';
+import { NotFoundError, UnauthorizedError } from '@core/domain/errors/appErrors.js';
 import type { IStorageService } from '../../../storage/domain/services/IStorageService.js';
 import { S3StorageServiceImpl } from '../../../storage/infrastructure/services/s3-storage.service.impl.js';
 import { negociosMessages } from '../../domain/constants/negocios.messages.js';
@@ -79,9 +81,28 @@ export class NegociosController {
 
   altaSimple = async (req: Request, res: Response): Promise<void> => {
     if (!req.user) throw UnauthorizedError();
+
+    let targetOwnerId = req.user.id;
+    const requestedOwnerId =
+      req.user.rol === 'admin' && typeof req.body.propietarioId === 'string'
+        ? req.body.propietarioId.trim()
+        : '';
+
+    if (requestedOwnerId) {
+      const owner = await prisma.user.findUnique({
+        where: { id: requestedOwnerId },
+        select: { id: true },
+      });
+      if (!owner) throw NotFoundError('Usuario propietario');
+      targetOwnerId = owner.id;
+    }
+
     // Images are stored only after the body passed validation; the URLs come from the storage.
-    const assets = await this.subirAssetsUseCase.execute(req.user.id, this.getArchivos(req));
-    const result = await this.crearNegocioUseCase.execute(req.user.id, { ...req.body, ...assets });
+    const assets = await this.subirAssetsUseCase.execute(targetOwnerId, this.getArchivos(req));
+    const result = await this.crearNegocioUseCase.execute(targetOwnerId, {
+      ...req.body,
+      ...assets,
+    });
     response(
       res,
       negociosMessages.altaSuccess.statusCode,
@@ -98,6 +119,79 @@ export class NegociosController {
       negociosMessages.getMisNegociosSuccess.statusCode,
       negociosMessages.getMisNegociosSuccess.message,
       result,
+    );
+  };
+
+  getListadoAdmin = async (req: Request, res: Response): Promise<void> => {
+    const query = z
+      .object({
+        pagina: z.coerce.number().int().min(1).default(1),
+        limite: z.coerce.number().int().min(1).max(50).default(10),
+        q: z.string().trim().optional(),
+      })
+      .parse(req.query);
+
+    const skip = (query.pagina - 1) * query.limite;
+    const where = {
+      estado: 'activo' as const,
+      ...(query.q
+        ? {
+            OR: [
+              { nombreComercial: { contains: query.q, mode: 'insensitive' as const } },
+              { propietario: { name: { contains: query.q, mode: 'insensitive' as const } } },
+              { propietario: { email: { contains: query.q, mode: 'insensitive' as const } } },
+            ],
+          }
+        : {}),
+    };
+
+    const [total, rows] = await Promise.all([
+      prisma.negocio.count({ where }),
+      prisma.negocio.findMany({
+        where,
+        skip,
+        take: query.limite,
+        orderBy: { creadoEn: 'desc' },
+        select: {
+          id: true,
+          slug: true,
+          nombreComercial: true,
+          tipoPerfil: true,
+          estado: true,
+          verificacion: true,
+          creadoEn: true,
+          rubroPrincipal: { select: { nombre: true } },
+          propietario: { select: { name: true, email: true } },
+        },
+      }),
+    ]);
+
+    const items = rows.map((row) => ({
+      id: row.id,
+      slug: row.slug,
+      nombreComercial: row.nombreComercial,
+      tipoPerfil: row.tipoPerfil,
+      estado: row.estado,
+      verificacion: row.verificacion,
+      rubroNombre: row.rubroPrincipal.nombre,
+      propietarioNombre: row.propietario.name,
+      propietarioEmail: row.propietario.email,
+      creadoEn: row.creadoEn.toISOString(),
+    }));
+
+    response(
+      res,
+      negociosMessages.getMisNegociosSuccess.statusCode,
+      negociosMessages.getMisNegociosSuccess.message,
+      {
+        items,
+        paginacion: {
+          pagina: query.pagina,
+          limite: query.limite,
+          total,
+          totalPaginas: Math.ceil(total / query.limite) || 1,
+        },
+      },
     );
   };
 

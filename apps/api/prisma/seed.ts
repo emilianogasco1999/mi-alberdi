@@ -405,6 +405,124 @@ async function main() {
   });
   console.log(`✅ 5/5 Usuario Admin listo con Better Auth: ${adminUser.email} (Password: AdminAlberdi2026!)`);
 
+  // 6. Usuarios, comercios y solicitudes pendientes para pruebas locales (paginación > 10)
+  const demoUsersData: Array<{
+    name: string;
+    email: string;
+    role: 'comerciante' | 'vecino';
+    telefono: string;
+  }> = [
+    { name: 'María Pérez', email: 'maria.perez@mialberdi.com.ar', role: 'comerciante', telefono: '+5493865410001' },
+    { name: 'Carlos Ruiz', email: 'carlos.ruiz@mialberdi.com.ar', role: 'comerciante', telefono: '+5493865410002' },
+    { name: 'Juan Ríos', email: 'juan.rios@mialberdi.com.ar', role: 'comerciante', telefono: '+5493865410003' },
+    { name: 'Lucía Gómez', email: 'lucia.gomez@mialberdi.com.ar', role: 'comerciante', telefono: '+5493865410004' },
+    { name: 'Martín Díaz', email: 'martin.diaz@mialberdi.com.ar', role: 'comerciante', telefono: '+5493865410005' },
+    { name: 'Sofía Fernández', email: 'sofia.fernandez@mialberdi.com.ar', role: 'comerciante', telefono: '+5493865410006' },
+    { name: 'Diego Morales', email: 'diego.morales@mialberdi.com.ar', role: 'comerciante', telefono: '+5493865410007' },
+    { name: 'Valentina Sosa', email: 'valentina.sosa@mialberdi.com.ar', role: 'comerciante', telefono: '+5493865410008' },
+    { name: 'Federico Castro', email: 'federico.castro@mialberdi.com.ar', role: 'comerciante', telefono: '+5493865410009' },
+    { name: 'Camila Herrera', email: 'camila.herrera@mialberdi.com.ar', role: 'comerciante', telefono: '+5493865410010' },
+    { name: 'Nicolás Vega', email: 'nicolas.vega@mialberdi.com.ar', role: 'comerciante', telefono: '+5493865410011' },
+    { name: 'Paula Romero', email: 'paula.romero@mialberdi.com.ar', role: 'comerciante', telefono: '+5493865410012' },
+    { name: 'Lucas Medina', email: 'lucas.medina@mialberdi.com.ar', role: 'vecino', telefono: '+5493865410013' },
+    { name: 'Ana Torres', email: 'ana.torres@mialberdi.com.ar', role: 'vecino', telefono: '+5493865410014' },
+  ];
+
+  const demoUsers: Array<{ id: string; name: string; email: string; role: string; telefono: string }> = [];
+  for (const u of demoUsersData) {
+    let existing = await prisma.user.findUnique({ where: { email: u.email } });
+    if (!existing) {
+      await auth.api.createUser({
+        body: {
+          name: u.name,
+          email: u.email,
+          password: 'Password2026!',
+          role: u.role,
+        },
+      });
+      existing = await prisma.user.update({
+        where: { email: u.email },
+        data: { role: u.role, telefono: u.telefono, emailVerified: true },
+      });
+    }
+    demoUsers.push({
+      id: existing.id,
+      name: existing.name,
+      email: existing.email,
+      role: existing.role ?? u.role,
+      telefono: existing.telefono ?? u.telefono,
+    });
+  }
+
+  const rubrosList = await prisma.rubroGrupo.findMany({ select: { id: true, slug: true } });
+  const rubroBySlug = new Map(rubrosList.map((r) => [r.slug, r.id]));
+  const fallbackRubroId = rubrosList[0]?.id;
+
+  if (fallbackRubroId) {
+    const demoNegociosData = [
+      { slug: 'cafe-de-la-esquina', nombre: 'Café de la Esquina', rubroSlug: 'gastronomia', ownerIdx: 0, dir: 'Av. Sarmiento 412', solicitarVerif: true, nota: 'Cafetería de especialidad frente a la plaza.' },
+      { slug: 'estudio-juridico-alberdi', nombre: 'Estudio Jurídico Alberdi', rubroSlug: 'profesionales-y-educacion', ownerIdx: 1, dir: '25 de Mayo 185', solicitarVerif: true, nota: 'Asesoramiento civil y laboral con matrícula vigente.' },
+      { slug: 'taller-mecanico-sur', nombre: 'Taller Mecánico Sur', rubroSlug: 'transporte-y-automotor', ownerIdx: 2, dir: 'Ruta 38 Km 725', solicitarVerif: true, nota: 'Mecánica ligera, frenos y tren delantero.' },
+      { slug: 'panaderia-la-espiga', nombre: 'Panadería La Espiga', rubroSlug: 'gastronomia', ownerIdx: 3, dir: 'Belgrano 290', solicitarVerif: true, nota: 'Pan artesanal y facturas recién horneadas.' },
+      { slug: 'ferreteria-el-tornillo', nombre: 'Ferretería El Tornillo', rubroSlug: 'hogar-y-construccion', ownerIdx: 4, dir: 'San Martín 520', solicitarVerif: true, nota: 'Herramientas, pinturería y electricidad.' },
+      { slug: 'despensa-don-jose', nombre: 'Despensa Don José', rubroSlug: 'comercios-y-tiendas', ownerIdx: 5, dir: 'Rivadavia 140', solicitarVerif: true, nota: 'Almacén de barrio, fiambrería y bebidas.' },
+      { slug: 'farmacia-alberdi-centro', nombre: 'Farmacia Alberdi Centro', rubroSlug: 'salud-y-bienestar', ownerIdx: 6, dir: 'Laprida 88', solicitarVerif: true, nota: 'Obras sociales y perfumería.' },
+      { slug: 'peluqueria-estilo-propio', nombre: 'Peluquería Estilo Propio', rubroSlug: 'belleza-y-estetica', ownerIdx: 7, dir: 'Tucumán 310', solicitarVerif: true, nota: 'Cortes unisex, color y barbería.' },
+      { slug: 'rotiseria-sabores-tucumanos', nombre: 'Rotisería Sabores Tucumanos', rubroSlug: 'gastronomia', ownerIdx: 8, dir: 'Av. Campero 640', solicitarVerif: true, nota: 'Empanadas, milanesas y viandas diarias.' },
+      { slug: 'veterinaria-san-roque', nombre: 'Veterinaria San Roque', rubroSlug: 'salud-y-bienestar', ownerIdx: 9, dir: 'Mitre 405', solicitarVerif: true, nota: 'Clínica veterinaria, vacunas y alimentos.' },
+      { slug: 'libreria-el-estudiante', nombre: 'Librería El Estudiante', rubroSlug: 'comercios-y-tiendas', ownerIdx: 10, dir: '9 de Julio 215', solicitarVerif: true, nota: 'Útiles escolares, impresiones y regalería.' },
+      { slug: 'electricista-vega', nombre: 'Servicios Eléctricos Vega', rubroSlug: 'hogar-y-construccion', ownerIdx: 11, dir: 'Pasaje Alberdi 55', solicitarVerif: true, nota: 'Instalaciones domiciliarias y urgencias 24hs.' },
+      { slug: 'pizzeria-don-atello', nombre: 'Pizzería Don Atello', rubroSlug: 'gastronomia', ownerIdx: 0, dir: 'Av. Sarmiento 600', solicitarVerif: false, nota: '' },
+    ];
+
+    for (const [idx, item] of demoNegociosData.entries()) {
+      const owner = demoUsers[item.ownerIdx];
+      if (!owner) continue;
+      const rubroId = rubroBySlug.get(item.rubroSlug) ?? fallbackRubroId;
+      const qrCodeToken = `ALBERDI-DEMO-${String(idx + 1).padStart(3, '0')}`;
+
+      const negocio = await prisma.negocio.upsert({
+        where: { slug: item.slug },
+        update: {},
+        create: {
+          propietarioId: owner.id,
+          tipoPerfil: item.rubroSlug === 'profesionales-y-educacion' ? 'profesional' : 'comercio',
+          rubroPrincipalId: rubroId,
+          slug: item.slug,
+          nombreComercial: item.nombre,
+          qrCodeToken,
+          whatsappPrincipal: owner.telefono,
+          estado: 'activo',
+          verificacion: item.solicitarVerif ? 'pendiente' : 'aprobada',
+          ubicaciones: {
+            create: {
+              nombreSucursal: 'Casa Central',
+              direccionEscrita: item.dir,
+              esPrincipal: true,
+            },
+          },
+        },
+      });
+
+      if (item.solicitarVerif) {
+        const existingSol = await prisma.solicitudVerificacion.findFirst({
+          where: { negocioId: negocio.id, estado: 'pendiente' },
+        });
+        if (!existingSol) {
+          await prisma.solicitudVerificacion.create({
+            data: {
+              negocioId: negocio.id,
+              solicitanteId: owner.id,
+              notasSolicitante: `${item.nota} (Solicitado por ${owner.name})`,
+              estado: 'pendiente',
+            },
+          });
+        }
+      }
+    }
+  }
+  console.log('✅ 6/6 Usuarios, comercios y solicitudes pendientes de prueba listos (Password demo: Password2026!).');
+
   console.log('🎉 ¡Seed de Mi Alberdi finalizado con éxito!');
 }
 
