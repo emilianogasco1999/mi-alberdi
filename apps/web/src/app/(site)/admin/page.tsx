@@ -1,10 +1,5 @@
-import type { Metadata } from 'next';
-import { AdminHomePage } from '@/features/admin/presentation/pages/AdminHomePage';
-
-export const metadata: Metadata = {
-  title: 'Administración | Mi Alberdi',
-};
+import { redirect } from 'next/navigation';
 
 export default function Page() {
-  return <AdminHomePage />;
+  redirect('/dashboard');
 }

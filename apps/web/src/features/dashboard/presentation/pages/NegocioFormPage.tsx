@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
+import { FormSkeleton } from '@/components/ui/skeleton';
 import { useAuthStore } from '@/core/store/auth.store';
 import { useMisNegocios } from '../hooks/use-negocios-gestion';
 import { NegocioForm } from '../components/negocio-form';
@@ -9,6 +10,8 @@ import { NegocioForm } from '../components/negocio-form';
 interface NegocioFormPageProps {
   /** Present on the edit route; absent on the create route. */
   negocioId?: string;
+  /** Optional owner ID pre-selected when an admin creates a business. */
+  initialPropietarioId?: string;
 }
 
 function Cascara({ titulo, children }: { titulo: string; children: React.ReactNode }) {
@@ -38,13 +41,13 @@ function Cascara({ titulo, children }: { titulo: string; children: React.ReactNo
   );
 }
 
-export function NegocioFormPage({ negocioId }: NegocioFormPageProps) {
+export function NegocioFormPage({ negocioId, initialPropietarioId }: NegocioFormPageProps) {
   const consulta = useMisNegocios();
 
   if (!negocioId) {
     return (
       <Cascara titulo="Agregar nuevo comercio">
-        <NegocioForm />
+        <NegocioForm initialPropietarioId={initialPropietarioId} />
       </Cascara>
     );
   }
@@ -52,9 +55,7 @@ export function NegocioFormPage({ negocioId }: NegocioFormPageProps) {
   if (consulta.isPending) {
     return (
       <Cascara titulo="Editar negocio">
-        <p role="status" className="text-sm text-muted">
-          Cargando tu negocio…
-        </p>
+        <FormSkeleton label="Cargando tu negocio" />
       </Cascara>
     );
   }

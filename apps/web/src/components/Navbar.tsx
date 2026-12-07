@@ -1,9 +1,10 @@
 'use client';
 
 import Link from 'next/link';
-import { User as UserIcon, LogOut, ShieldCheck, Store } from 'lucide-react';
+import { Store } from 'lucide-react';
 import { useAuthStore } from '@/core/store/auth.store';
 import { Button } from '@/components/ui/button';
+import { UserMenu } from '@/components/UserMenu';
 import { useLogoutMutation } from '@/features/auth/presentation/mutations/useLogoutMutation';
 import Image from 'next/image';
 import logoNav from '@/app/assets/logo-nav.png';
@@ -27,30 +28,7 @@ export function Navbar() {
 
         <div className="flex items-center gap-3">
           {user ? (
-            <div className="flex items-center gap-2 sm:gap-4">
-              {/* Tarjeta con datos del usuario logueado */}
-              <div className="flex items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50/80 px-3 py-1.5 shadow-2xs">
-                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-cream text-primary">
-                  <UserIcon className="h-4 w-4" />
-                </div>
-                <div className="hidden flex-col text-left sm:flex">
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-xs font-semibold text-slate-800">
-                      {user.nombre} {user.apellido ?? ''}
-                    </span>
-                    {user.rol === 'admin' && (
-                      <span className="inline-flex items-center gap-0.5 rounded-md bg-amber-100 px-1.5 py-0.2 text-[10px] font-bold text-amber-800">
-                        <ShieldCheck className="h-3 w-3" />
-                        Admin
-                      </span>
-                    )}
-                  </div>
-                  <span className="text-[11px] text-slate-500 truncate max-w-[160px]">
-                    {user.email}
-                  </span>
-                </div>
-              </div>
-
+            <div className="flex items-center gap-2 sm:gap-3">
               {/* Un vecino pasa a comerciante al publicar su primer negocio */}
               {user.rol === 'vecino' && (
                 <Button asChild size="sm">
@@ -62,17 +40,7 @@ export function Navbar() {
                 </Button>
               )}
 
-              {/* Botón Cerrar Sesión */}
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => logout()}
-                disabled={isPending}
-                className="gap-1.5 text-slate-700 hover:bg-red-50 hover:text-red-700 hover:border-red-200"
-              >
-                <LogOut className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">Cerrar sesión</span>
-              </Button>
+              <UserMenu user={user} onLogout={() => logout()} isLoggingOut={isPending} />
             </div>
           ) : (
             <div className="flex items-center gap-2">

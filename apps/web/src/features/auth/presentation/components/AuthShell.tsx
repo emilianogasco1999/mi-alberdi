@@ -1,5 +1,7 @@
 import Link from 'next/link';
+import Image from 'next/image';
 import { ArrowLeft } from 'lucide-react';
+import logo from '@/app/assets/logo.png';
 import { AuthTabs, type AuthTab } from './AuthTabs';
 
 interface AuthShellProps {
@@ -25,23 +27,18 @@ export function AuthShell({ activeTab, title, subtitle, children }: AuthShellPro
           Volver al inicio
         </Link>
 
-        <div className="space-y-4">
-          <span
-            aria-hidden="true"
-            className="flex h-12 w-12 items-center justify-center rounded-xl bg-cream font-display text-2xl font-bold text-primary"
-          >
-            A
-          </span>
-          <h2 className="font-display text-3xl font-bold leading-tight sm:text-4xl lg:text-5xl">
+        <div>
+          <Image src={logo} alt="Mi Alberdi" width={104} height={106} className="mb-6" />
+          <h2 className="font-display text-[60px] font-bold leading-tight mb-4">
             Una sola cuenta para todo en Mi Alberdi
           </h2>
-          <p className="max-w-md text-sm text-cream lg:text-base">
+          <p className="max-w-152 text-[18px] text-cream lg:text-base">
             Guardá tus comercios favoritos, dejá reseñas reales a otros vecinos y administrá todos
             tus negocios o emprendimientos desde el mismo perfil.
           </p>
         </div>
 
-        <p className="hidden text-xs font-semibold text-white lg:block">
+        <p className="hidden text-base font-semibold text-cream lg:block">
           Juan Bautista Alberdi · Plataforma Comercial y Comunitaria
         </p>
       </aside>

@@ -1,6 +1,6 @@
 'use client';
 
-import { AlertCircle } from 'lucide-react';
+import { AlertCircle, Loader2 } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { InputField } from '@/components/Form/InputField';
@@ -87,7 +87,11 @@ export function RegisterForm({ returnUrl }: RegisterFormProps) {
         <p className="text-xs text-muted">Al crear tu cuenta, aceptás los Términos y Condiciones.</p>
 
         <Button type="submit" disabled={isPending} className="w-full">
-          {isPending ? 'Creando cuenta...' : 'Crear cuenta'}
+          {isPending ? (
+            <Loader2 className="h-4 w-4 animate-spin" aria-label="Creando cuenta" />
+          ) : (
+            'Crear cuenta'
+          )}
         </Button>
       </FieldGroup>
     </form>

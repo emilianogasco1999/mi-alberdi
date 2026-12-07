@@ -1,10 +1,14 @@
 'use client';
 
+import { useState } from 'react';
 import Link from 'next/link';
 import { AlertCircle, Plus, Store } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Pagination } from '@/components/ui/pagination';
 import { useMisNegocios } from '../hooks/use-negocios-gestion';
 import { NegocioPropioCard } from './negocio-propio-card';
+
+const LIMITE_POR_PAGINA = 10;
 
 const GRILLA = 'grid gap-4 sm:grid-cols-2 lg:grid-cols-3';
 
@@ -40,6 +44,7 @@ function TarjetaSkeleton() {
 }
 
 export function MisNegocios() {
+  const [pagina, setPagina] = useState(1);
   const consulta = useMisNegocios();
 
   if (consulta.isPending) {
@@ -84,22 +89,38 @@ export function MisNegocios() {
     );
   }
 
+  const total = consulta.data.length;
+  const totalPaginas = Math.ceil(total / LIMITE_POR_PAGINA) || 1;
+  const paginaActual = Math.min(pagina, totalPaginas);
+  const negociosPaginados = consulta.data.slice(
+    (paginaActual - 1) * LIMITE_POR_PAGINA,
+    paginaActual * LIMITE_POR_PAGINA,
+  );
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p role="status" className="text-sm text-muted">
-          {consulta.data.length === 1 ? '1 negocio' : `${consulta.data.length} negocios`}
+          {total === 1 ? '1 negocio' : `${total} negocios`}
         </p>
         <BotonAgregar />
       </div>
 
       <ul className={GRILLA}>
-        {consulta.data.map((negocio) => (
+        {negociosPaginados.map((negocio) => (
           <li key={negocio.id} className="flex">
             <NegocioPropioCard negocio={negocio} />
           </li>
         ))}
       </ul>
+
+      <Pagination
+        pagina={paginaActual}
+        totalPaginas={totalPaginas}
+        total={total}
+        limite={LIMITE_POR_PAGINA}
+        onPageChange={setPagina}
+      />
     </div>
   );
 }

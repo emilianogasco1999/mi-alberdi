@@ -10,6 +10,7 @@ import {
 } from '@mi-alberdi/shared';
 import { catchedAsync } from '@core/presentation/utils/catchedAsync.js';
 import { authMiddleware } from '@core/presentation/middlewares/auth.middleware.js';
+import { requireRole } from '@core/presentation/middlewares/permission.middleware.js';
 import { validateRequest } from '@core/presentation/middlewares/validateRequest.middleware.js';
 import { NegociosController } from '../controllers/negocios.controller.js';
 import { uploadNegocioAssets } from '../middlewares/upload-negocio-assets.middleware.js';
@@ -45,6 +46,13 @@ export const NegociosRoutes = (
   );
 
   router.get('/mis-comercios', authMiddleware, catchedAsync(controller.getMisComercios));
+
+  router.get(
+    '/admin/listado',
+    authMiddleware,
+    requireRole(['admin']),
+    catchedAsync(controller.getListadoAdmin),
+  );
 
   router.get('/:negocioId', authMiddleware, catchedAsync(controller.getDetalle));
 

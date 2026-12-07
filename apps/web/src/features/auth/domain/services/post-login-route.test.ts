@@ -28,6 +28,6 @@ describe('resolvePostLoginRoute', () => {
     assert.equal(resolvePostLoginRoute('vecino', 'https://evil.com'), '/');
     assert.equal(resolvePostLoginRoute('vecino', '//evil.com'), '/');
     assert.equal(resolvePostLoginRoute('comerciante', '//evil.com'), '/dashboard');
-    assert.equal(resolvePostLoginRoute('admin', null), '/admin');
+    assert.equal(resolvePostLoginRoute('admin', null), '/dashboard');
   });
 });

@@ -1,6 +1,6 @@
 'use client';
 
-import { AlertCircle } from 'lucide-react';
+import { AlertCircle, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useBuscarNegocios } from '../hooks/use-buscar-negocios';
 import { useBusquedaUrl } from '../hooks/use-busqueda-url';
@@ -74,7 +74,11 @@ export function ResultadosNegocios() {
             disabled={consulta.isFetchingNextPage}
             onClick={() => consulta.fetchNextPage()}
           >
-            {consulta.isFetchingNextPage ? 'Cargando...' : 'Ver más'}
+            {consulta.isFetchingNextPage ? (
+              <Loader2 className="h-4 w-4 animate-spin" aria-label="Cargando más negocios" />
+            ) : (
+              'Ver más negocios'
+            )}
           </Button>
         </div>
       )}
