@@ -139,3 +139,36 @@ describe('HU-12: Revisión de negocios nuevos antes de publicar', () => {
     });
   });
 });
+
+describe('HU-12 S5: notificación al crear negocios', () => {
+  const eventos: string[] = [];
+  const notificador = {
+    negocioCreado: async () => { eventos.push('creado'); },
+    negocioAprobado: async () => undefined,
+    negocioRechazado: async () => undefined,
+  };
+
+  beforeEach(() => { eventos.length = 0; });
+
+  it('CrearNegocioUseCase notifica negocioCreado para un comerciante y no para un admin', async () => {
+    const crear = new CrearNegocioUseCase(new InMemoryNegociosRepository(), new InMemoryRolUsuarioService(), notificador);
+    await crear.execute(PROPIETARIO_ID, nuevoNegocio(), 'comerciante');
+    assert.deepEqual(eventos, ['creado']);
+    await crear.execute(PROPIETARIO_ID, nuevoNegocio(), 'admin');
+    assert.deepEqual(eventos, ['creado']);
+  });
+
+  it('AltaNegocioWizardUseCase notifica negocioCreado solo si queda pendiente', async () => {
+    const wizard = new AltaNegocioWizardUseCase(new InMemoryNegociosRepository(), new InMemoryRolUsuarioService(), notificador);
+    await wizard.execute(PROPIETARIO_ID, wizardInput, 'comerciante');
+    await wizard.execute(PROPIETARIO_ID, wizardInput, 'admin');
+    assert.deepEqual(eventos, ['creado']);
+  });
+
+  it('un fallo del notificador no rompe la creación', async () => {
+    const roto = { ...notificador, negocioCreado: async () => { throw new Error('boom'); } };
+    const crear = new CrearNegocioUseCase(new InMemoryNegociosRepository(), new InMemoryRolUsuarioService(), roto);
+    const creado = await crear.execute(PROPIETARIO_ID, nuevoNegocio(), 'comerciante');
+    assert.equal(creado.estado, 'pendiente');
+  });
+});

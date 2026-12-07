@@ -7,6 +7,88 @@
 
 /**
  * @openapi
+ * /api/moderacion/negocios:
+ *   get:
+ *     summary: Listar negocios en revisión (Admin / Moderador)
+ *     description: Bandeja paginada de negocios nuevos, del más antiguo al más reciente. Por defecto lista los pendientes.
+ *     tags: [Moderación]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: estado
+ *         schema:
+ *           type: string
+ *           enum: [pendiente, rechazado]
+ *           default: pendiente
+ *       - in: query
+ *         name: pagina
+ *         schema:
+ *           type: integer
+ *           default: 1
+ *       - in: query
+ *         name: limite
+ *         schema:
+ *           type: integer
+ *           default: 10
+ *     responses:
+ *       200:
+ *         description: Listado paginado de negocios (NegocioEnRevisionDTO)
+ *       400:
+ *         description: Estado inválido (solo pendiente o rechazado)
+ *       401:
+ *         description: No autenticado
+ *       403:
+ *         description: Requiere rol de administrador o moderador
+ */
+
+/**
+ * @openapi
+ * /api/moderacion/negocios/{negocioId}/resolver:
+ *   patch:
+ *     summary: Aprobar o rechazar un negocio pendiente (Admin / Moderador)
+ *     description: Aprobar deja el negocio activo y visible; rechazar exige un motivo (mínimo 3 caracteres). Solo se pueden resolver negocios pendientes.
+ *     tags: [Moderación]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: negocioId
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [decision]
+ *             properties:
+ *               decision:
+ *                 type: string
+ *                 enum: [aprobar, rechazar]
+ *               motivo:
+ *                 type: string
+ *                 nullable: true
+ *     responses:
+ *       200:
+ *         description: Negocio revisado (NegocioRevisadoDTO)
+ *       400:
+ *         description: Datos inválidos (rechazar sin motivo)
+ *       401:
+ *         description: No autenticado
+ *       403:
+ *         description: Requiere rol de administrador o moderador
+ *       404:
+ *         description: El negocio no existe
+ *       409:
+ *         description: El negocio ya fue revisado y no está pendiente
+ */
+
+/**
+ * @openapi
  * /api/moderacion/verificaciones:
  *   post:
  *     summary: Solicitar verificación oficial para un comercio
