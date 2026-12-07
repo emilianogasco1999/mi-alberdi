@@ -1,0 +1,66 @@
+'use client';
+
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useRouter } from 'next/navigation';
+import { toast } from 'sonner';
+import {
+  GuardarNegocioUseCase,
+  ListarMisNegociosUseCase,
+  ListarRubrosUseCase,
+} from '../../application/use-cases/negocios-gestion.use-cases';
+import { NegocioApiError } from '../../domain/errors/negocio-api-error';
+import type { GuardarNegocioInput } from '../../domain/repositories/negocios-gestion.repository.interface';
+import { NegociosGestionRepositoryImpl } from '../../infrastructure/repositories/negocios-gestion.repository.impl';
+
+const repository = new NegociosGestionRepositoryImpl();
+const listarMisNegocios = new ListarMisNegociosUseCase(repository);
+const listarRubros = new ListarRubrosUseCase(repository);
+const guardarNegocio = new GuardarNegocioUseCase(repository);
+
+export const MIS_NEGOCIOS_KEY = ['mis-negocios'] as const;
+
+export function useMisNegocios() {
+  return useQuery({
+    queryKey: MIS_NEGOCIOS_KEY,
+    queryFn: ({ signal }) => listarMisNegocios.execute(signal),
+  });
+}
+
+export function useRubros() {
+  return useQuery({
+    queryKey: ['rubros'],
+    queryFn: ({ signal }) => listarRubros.execute(signal),
+    staleTime: 60 * 60 * 1000,
+  });
+}
+
+/** Creates or edits a business, then refreshes the lists and runs optional callback or returns to dashboard. */
+export function useGuardarNegocio(options?: { onSuccess?: () => void }) {
+  const queryClient = useQueryClient();
+  const router = useRouter();
+
+  return useMutation({
+    mutationFn: (input: GuardarNegocioInput) => guardarNegocio.execute(input),
+    onSuccess: async (negocio, { id }) => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: MIS_NEGOCIOS_KEY }),
+        queryClient.invalidateQueries({ queryKey: ['admin', 'negocios-activos'] }),
+        queryClient.invalidateQueries({ queryKey: ['admin', 'usuarios'] }),
+      ]);
+      toast.success(id ? 'Cambios guardados' : `"${negocio.nombreComercial}" ya está publicado`);
+      if (options?.onSuccess) {
+        options.onSuccess();
+      } else {
+        router.push('/dashboard');
+      }
+    },
+    onError: (error: unknown) => {
+      // API messages are already user-facing Spanish (file too large, invalid format, rubro...).
+      toast.error(
+        error instanceof NegocioApiError
+          ? error.message
+          : 'No pudimos guardar el negocio. Intentá de nuevo.',
+      );
+    },
+  });
+}

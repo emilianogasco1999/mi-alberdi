@@ -21,6 +21,7 @@ export interface INegociosRepository {
     input: AltaNegocioWizardInput,
     slug: string,
     qrCodeToken: string,
+    afterCreate?: (tx: unknown) => Promise<void>,
   ): Promise<NegocioDTO>;
 
   createSimple(
@@ -28,10 +29,12 @@ export interface INegociosRepository {
     input: CreateNegocioInput | CrearNegocioInput,
     slug: string,
     qrCodeToken: string,
+    afterCreate?: (tx: unknown) => Promise<void>,
   ): Promise<NegocioDTO>;
 
   findById(id: string): Promise<NegocioDTO | null>;
-  findBySlug(slug: string): Promise<NegocioPublicoDTO | null>;
+  /** Public profile by UUID or slug. Returns `null` unless the business exists and is `activo`. */
+  findPublico(identificador: string): Promise<NegocioPublicoDTO | null>;
   findByPropietarioId(propietarioId: string): Promise<NegocioResumenDTO[]>;
   update(id: string, input: UpdateNegocioInput | ActualizarNegocioInput): Promise<NegocioDTO>;
   slugExists(slug: string): Promise<boolean>;

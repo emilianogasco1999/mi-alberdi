@@ -11,6 +11,14 @@ export const UsuariosRoutes = (authService?: IAuthService): Router => {
   const router = Router();
   const controller = new UsuariosController(authService);
 
+  // GET /api/admin/usuarios
+  router.get(
+    '/',
+    authMiddleware,
+    requireRole([ROLES_USUARIO.ADMIN]),
+    catchedAsync(controller.listarUsuarios),
+  );
+
   // POST /api/admin/usuarios
   router.post(
     '/',

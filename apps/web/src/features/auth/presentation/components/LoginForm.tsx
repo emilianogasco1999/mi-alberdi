@@ -1,15 +1,24 @@
 'use client';
 
+import { AlertCircle, Loader2 } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { InputField } from '@/components/Form/InputField';
+import { PasswordField } from '@/components/Form/PasswordField';
 import { Button } from '@/components/ui/button';
 import { FieldGroup } from '@/components/ui/field';
+import { InvalidCredentialsError } from '../../domain/errors/auth.errors';
 import { useLoginMutation } from '../mutations/useLoginMutation';
 import { loginSchema, type LoginFormValues } from '../validation/login.validation';
 
-export function LoginForm() {
-  const { mutate: login, isPending } = useLoginMutation();
+const GENERIC_ERROR_MESSAGE = 'No pudimos iniciar sesión. Intentá de nuevo en unos minutos.';
+
+interface LoginFormProps {
+  returnUrl?: string | null;
+}
+
+export function LoginForm({ returnUrl }: LoginFormProps) {
+  const { mutate: login, isPending, isError, error: loginError } = useLoginMutation({ returnUrl });
 
   const {
     register,
@@ -27,29 +36,47 @@ export function LoginForm() {
     login(values);
   };
 
+  const errorMessage =
+    loginError instanceof InvalidCredentialsError ? loginError.message : GENERIC_ERROR_MESSAGE;
+
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="w-full space-y-4">
+      {isError && (
+        <div
+          role="alert"
+          className="flex items-start gap-2.5 rounded-input border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
+        >
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          <p>{errorMessage}</p>
+        </div>
+      )}
+
       <FieldGroup>
         <InputField
           label="Correo electrónico"
           type="email"
-          placeholder="vecino@mialberdi.com.ar"
+          autoComplete="email"
+          placeholder="tu@correo.com"
           disabled={isPending}
           error={errors.email?.message}
           {...register('email')}
         />
 
-        <InputField
+        <PasswordField
           label="Contraseña"
-          type="password"
+          autoComplete="current-password"
           placeholder="••••••••"
           disabled={isPending}
           error={errors.password?.message}
           {...register('password')}
         />
 
-        <Button type="submit" disabled={isPending} className="mt-2 w-full">
-          {isPending ? 'Ingresando...' : 'Iniciar sesión'}
+        <Button type="submit" disabled={isPending} className="w-full">
+          {isPending ? (
+            <Loader2 className="h-4 w-4 animate-spin" aria-label="Ingresando" />
+          ) : (
+            'Iniciar sesión'
+          )}
         </Button>
       </FieldGroup>
     </form>

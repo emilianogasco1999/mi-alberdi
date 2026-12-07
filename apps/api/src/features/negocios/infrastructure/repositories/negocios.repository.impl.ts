@@ -1,5 +1,6 @@
 import { prisma } from '@core/infrastructure/database/prisma.service.js';
 import { ClientError } from '@core/domain/errors/appErrors.js';
+import { getDireccionPublica } from '@core/domain/services/direccion-publica.js';
 import type {
   ActualizarNegocioInput,
   AltaNegocioWizardInput,
@@ -17,6 +18,12 @@ import type {
   UpdateSucursalInput,
 } from '@mi-alberdi/shared';
 import type { INegociosRepository } from '../../domain/repositories/INegociosRepository.js';
+import {
+  esUuid,
+  esVerificado,
+  proyectarHorarioPublico,
+  proyectarUbicacionPublica,
+} from '../../domain/services/proyeccion-publica.js';
 
 const parseTimeToPrisma = (timeStr?: string | null): Date | null => {
   if (!timeStr) return null;
@@ -41,6 +48,7 @@ export class NegociosRepositoryImpl implements INegociosRepository {
     input: AltaNegocioWizardInput,
     slug: string,
     qrCodeToken: string,
+    afterCreate?: (tx: unknown) => Promise<void>,
   ): Promise<NegocioDTO> {
     return prisma.$transaction(async (tx) => {
       const { negocio: n, ubicacionPrincipal: u, horarios, metodosPagoIds } = input;
@@ -130,6 +138,10 @@ export class NegociosRepositoryImpl implements INegociosRepository {
         });
       }
 
+      if (afterCreate) {
+        await afterCreate(tx);
+      }
+
       const res = await this.findById(negocio.id, tx);
       return res!;
     });
@@ -140,6 +152,7 @@ export class NegociosRepositoryImpl implements INegociosRepository {
     input: CreateNegocioInput | CrearNegocioInput,
     slug: string,
     qrCodeToken: string,
+    afterCreate?: (tx: unknown) => Promise<void>,
   ): Promise<NegocioDTO> {
     return prisma.$transaction(async (tx) => {
       const n = input as CreateNegocioInput & Partial<CrearNegocioInput>;
@@ -155,6 +168,14 @@ export class NegociosRepositoryImpl implements INegociosRepository {
           throw ClientError('No existen rubros activos configurados en el catálogo', 400);
         }
         rubroPrincipalId = defaultRubro.id;
+      } else {
+        const rubro = await tx.rubroGrupo.findFirst({
+          where: { id: rubroPrincipalId, activo: true },
+          select: { id: true },
+        });
+        if (!rubro) {
+          throw ClientError('El rubro seleccionado no existe o no está activo', 400);
+        }
       }
 
       const direccionPrincipal =
@@ -214,6 +235,10 @@ export class NegociosRepositoryImpl implements INegociosRepository {
             metodoPagoId,
           })),
         });
+      }
+
+      if (afterCreate) {
+        await afterCreate(tx);
       }
 
       const res = await this.findById(negocio.id, tx);
@@ -336,9 +361,9 @@ export class NegociosRepositoryImpl implements INegociosRepository {
     };
   }
 
-  async findBySlug(slug: string): Promise<NegocioPublicoDTO | null> {
+  async findPublico(identificador: string): Promise<NegocioPublicoDTO | null> {
     const raw = await prisma.negocio.findUnique({
-      where: { slug },
+      where: esUuid(identificador) ? { id: identificador } : { slug: identificador },
       include: {
         rubroPrincipal: true,
         ubicaciones: {
@@ -356,7 +381,8 @@ export class NegociosRepositoryImpl implements INegociosRepository {
       },
     });
 
-    if (!raw || raw.estado === 'suspendido') return null;
+    // Solo los negocios activos tienen ficha pública (borrador, pausado y suspendido -> 404).
+    if (!raw || raw.estado !== 'activo') return null;
 
     return {
       id: raw.id,
@@ -376,9 +402,8 @@ export class NegociosRepositoryImpl implements INegociosRepository {
       logoUrl: raw.logoUrl,
       bannerUrl: raw.bannerUrl,
       qrCodeToken: raw.qrCodeToken,
-      verificacion: raw.verificacion,
+      verificado: esVerificado(raw.verificacion),
       badgeTexto: raw.badgeTexto,
-      planActual: raw.planActual,
       whatsappPrincipal: raw.whatsappPrincipal,
       whatsappMensajeDefault: raw.whatsappMensajeDefault,
       telefonoLinea: raw.telefonoLinea,
@@ -397,16 +422,12 @@ export class NegociosRepositoryImpl implements INegociosRepository {
       totalOpiniones: raw.totalOpiniones,
       ubicaciones: raw.ubicaciones.map((u) => {
         const esExacta = u.mostrarDireccionExacta;
-        return {
+        return proyectarUbicacionPublica({
           id: u.id,
           negocioId: u.negocioId,
           nombreSucursal: u.nombreSucursal,
           esPrincipal: u.esPrincipal,
-          direccionEscrita: esExacta
-            ? u.direccionEscrita
-            : u.barrio
-              ? `Zona Barrio ${u.barrio}`
-              : 'Zona Juan Bautista Alberdi',
+          direccionEscrita: getDireccionPublica(u),
           barrio: u.barrio,
           referenciaVisual: esExacta ? u.referenciaVisual : null,
           fotoFachadaUrl: esExacta ? u.fotoFachadaUrl : null,
@@ -419,21 +440,23 @@ export class NegociosRepositoryImpl implements INegociosRepository {
           mostrarDireccionExacta: u.mostrarDireccionExacta,
           activaPorPlan: u.activaPorPlan,
           creadoEn: u.creadoEn.toISOString(),
-        };
+        });
       }),
-      horarios: raw.horarios.map((h) => ({
-        id: h.id,
-        negocioId: h.negocioId,
-        ubicacionId: h.ubicacionId,
-        diaSemana: h.diaSemana,
-        cerrado: h.cerrado,
-        horarioCorrido: h.horarioCorrido,
-        aperturaManana: formatPrismaTimeToStr(h.aperturaManana),
-        cierreManana: formatPrismaTimeToStr(h.cierreManana),
-        aperturaTarde: formatPrismaTimeToStr(h.aperturaTarde),
-        cierreTarde: formatPrismaTimeToStr(h.cierreTarde),
-        notaEspecial: h.notaEspecial,
-      })),
+      horarios: raw.horarios.map((h) =>
+        proyectarHorarioPublico({
+          id: h.id,
+          negocioId: h.negocioId,
+          ubicacionId: h.ubicacionId,
+          diaSemana: h.diaSemana,
+          cerrado: h.cerrado,
+          horarioCorrido: h.horarioCorrido,
+          aperturaManana: formatPrismaTimeToStr(h.aperturaManana),
+          cierreManana: formatPrismaTimeToStr(h.cierreManana),
+          aperturaTarde: formatPrismaTimeToStr(h.aperturaTarde),
+          cierreTarde: formatPrismaTimeToStr(h.cierreTarde),
+          notaEspecial: h.notaEspecial,
+        }),
+      ),
       metodosPago: raw.metodosPago.map((m) => ({
         metodoPagoId: m.metodoPagoId,
         codigo: m.metodoPago.codigo,
@@ -509,6 +532,16 @@ export class NegociosRepositoryImpl implements INegociosRepository {
     const nuevaDireccion = direccionEscrita ?? direccion;
 
     await prisma.$transaction(async (tx) => {
+      if (data.rubroPrincipalId) {
+        const rubro = await tx.rubroGrupo.findFirst({
+          where: { id: data.rubroPrincipalId, activo: true },
+          select: { id: true },
+        });
+        if (!rubro) {
+          throw ClientError('El rubro seleccionado no existe o no está activo', 400);
+        }
+      }
+
       await tx.negocio.update({
         where: { id },
         data: {

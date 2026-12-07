@@ -1,8 +1,8 @@
-import crypto from 'node:crypto';
 import path from 'node:path';
 import type { NextFunction, Request, Response } from 'express';
 import multer, { MulterError } from 'multer';
 import { resError } from '@core/presentation/utils/resError.js';
+import { detectarMimeImagen, normalizarMime } from '../../domain/services/firma-imagen.js';
 
 export const MAX_ASSET_SIZE_BYTES = 2 * 1024 * 1024; // 2MB
 const ALLOWED_EXTENSIONS = new Set(['.jpg', '.jpeg', '.png', '.webp']);
@@ -93,16 +93,22 @@ export const uploadNegocioAssets = (
 
     coerceMultipartBooleans(req.body as Record<string, unknown>);
 
-    if (files?.logo?.[0]) {
-      const ext = path.extname(files.logo[0].originalname).toLowerCase() || '.webp';
-      req.body.logoUrl = `/uploads/negocios/logos/${crypto.randomUUID()}${ext}`;
+    // The extension and Content-Type come from the client: the file signature decides.
+    for (const file of Object.values(files ?? {}).flat()) {
+      const detectado = detectarMimeImagen(file.buffer);
+      if (!detectado || detectado !== normalizarMime(file.mimetype)) {
+        resError(
+          res,
+          400,
+          'El archivo no es una imagen válida. Solo se aceptan imágenes .jpg, .jpeg, .png o .webp',
+          'INVALID_FILE_TYPE',
+        );
+        return;
+      }
+      file.mimetype = detectado;
     }
 
-    if (files?.banner?.[0]) {
-      const ext = path.extname(files.banner[0].originalname).toLowerCase() || '.webp';
-      req.body.bannerUrl = `/uploads/negocios/banners/${crypto.randomUUID()}${ext}`;
-    }
-
+    // Files stay in `req.files`; the controller stores them and sets the asset URLs.
     next();
   });
 };

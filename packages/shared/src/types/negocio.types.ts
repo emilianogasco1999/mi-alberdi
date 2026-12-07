@@ -72,6 +72,15 @@ export interface HorarioNegocioDTO {
   notaEspecial: string | null;
 }
 
+/** Public projection of a location: no owner-side ids, plan flags or internal timestamps. */
+export type UbicacionPublicaDTO = Omit<
+  UbicacionNegocioDTO,
+  'negocioId' | 'activaPorPlan' | 'creadoEn'
+>;
+
+/** Public projection of a schedule row: no owner-side ids. */
+export type HorarioPublicoDTO = Omit<HorarioNegocioDTO, 'negocioId'>;
+
 export interface NegocioMetodoPagoDTO {
   metodoPagoId: string;
   codigo: string;
@@ -200,9 +209,9 @@ export interface NegocioPublicoDTO {
   bannerUrl: string | null;
   qrCodeToken: string;
 
-  verificacion: EstadoVerificacion;
+  /** Only the outcome is public; pending or rejected verification states stay private. */
+  verificado: boolean;
   badgeTexto: string | null;
-  planActual: CodigoPlan;
 
   whatsappPrincipal: string;
   whatsappMensajeDefault: string | null;
@@ -223,7 +232,7 @@ export interface NegocioPublicoDTO {
   ratingPromedio: number;
   totalOpiniones: number;
 
-  ubicaciones: UbicacionNegocioDTO[];
-  horarios: HorarioNegocioDTO[];
+  ubicaciones: UbicacionPublicaDTO[];
+  horarios: HorarioPublicoDTO[];
   metodosPago: NegocioMetodoPagoDTO[];
 }

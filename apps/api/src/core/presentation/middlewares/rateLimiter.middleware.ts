@@ -29,3 +29,21 @@ export const authRateLimiter = rateLimit({
   },
 });
 
+
+/**
+ * Registro público: cuenta TODOS los intentos (a diferencia de authRateLimiter, que
+ * ignora los exitosos) para frenar la creación masiva de cuentas desde una misma IP.
+ */
+export const signUpRateLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    ok: false,
+    error: {
+      code: 'AUTH_RATE_LIMIT',
+      message: 'Demasiados intentos de registro. Intentá nuevamente en unos minutos.',
+    },
+  },
+});

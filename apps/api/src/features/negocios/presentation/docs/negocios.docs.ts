@@ -7,21 +7,26 @@
 
 /**
  * @openapi
- * /api/negocios/publico/{slug}:
+ * /api/negocios/publico/{identificador}:
  *   get:
- *     summary: Obtener perfil público de un comercio u oficio por slug
+ *     summary: Obtener perfil público de un comercio u oficio por ID (UUID) o slug
+ *     description: >
+ *       Endpoint público (sin autenticación). Solo devuelve negocios en estado `activo`.
+ *       La respuesta es una proyección estricta: no incluye el propietario, timestamps internos,
+ *       el plan contratado ni el estado de verificación (solo `verificado`).
  *     tags: [Negocios]
  *     parameters:
  *       - in: path
- *         name: slug
+ *         name: identificador
  *         required: true
+ *         description: UUID o slug del negocio
  *         schema:
  *           type: string
  *     responses:
  *       200:
  *         description: Perfil público obtenido exitosamente
  *       404:
- *         description: Negocio no encontrado
+ *         description: El perfil de negocio no fue encontrado (no existe o no está activo)
  */
 
 /**
