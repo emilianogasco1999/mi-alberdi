@@ -49,6 +49,8 @@ describe('Integración HU-04: GET /api/descubrimiento/buscar (búsqueda pública
       });
     assert.equal(res.status, 201, JSON.stringify(res.body));
     creados[tipoPerfil] = res.body.data.id as string;
+    // HU-12: a comerciante's business starts pendiente; approve it so it is searchable.
+    await prisma.negocio.update({ where: { id: creados[tipoPerfil] }, data: { estado: 'activo' } });
   };
 
   before(async () => {

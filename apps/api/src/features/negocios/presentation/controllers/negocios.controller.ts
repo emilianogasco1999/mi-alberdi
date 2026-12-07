@@ -70,7 +70,7 @@ export class NegociosController {
 
   altaWizard = async (req: Request, res: Response): Promise<void> => {
     if (!req.user) throw UnauthorizedError();
-    const result = await this.altaWizardUseCase.execute(req.user.id, req.body);
+    const result = await this.altaWizardUseCase.execute(req.user.id, req.body, req.user.rol);
     response(
       res,
       negociosMessages.altaSuccess.statusCode,
@@ -99,10 +99,12 @@ export class NegociosController {
 
     // Images are stored only after the body passed validation; the URLs come from the storage.
     const assets = await this.subirAssetsUseCase.execute(targetOwnerId, this.getArchivos(req));
-    const result = await this.crearNegocioUseCase.execute(targetOwnerId, {
-      ...req.body,
-      ...assets,
-    });
+    // The creator's role (not the owner's) decides the initial state: admin => activo (HU-12).
+    const result = await this.crearNegocioUseCase.execute(
+      targetOwnerId,
+      { ...req.body, ...assets },
+      req.user.rol,
+    );
     response(
       res,
       negociosMessages.altaSuccess.statusCode,

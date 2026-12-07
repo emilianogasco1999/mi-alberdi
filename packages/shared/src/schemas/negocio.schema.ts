@@ -355,9 +355,11 @@ export const createNegocioSchema = baseNegocioSchema.superRefine((data, ctx) => 
 export type BaseNegocioInput = z.infer<typeof baseNegocioSchema>;
 export type CreateNegocioInput = z.infer<typeof createNegocioSchema>;
 
-export const updateNegocioSchema = baseNegocioSchema.partial().extend({
-  estado: estadoNegocioSchema.optional(),
-});
+/**
+ * Owner edit contract. `estado` is intentionally absent: only the review flow (HU-12)
+ * or moderation can change a business state, so an owner cannot self-approve.
+ */
+export const updateNegocioSchema = baseNegocioSchema.partial();
 
 export type UpdateNegocioInput = z.infer<typeof updateNegocioSchema>;
 
@@ -496,7 +498,7 @@ const actualizarNegocioObjectSchema = z
     rubroPrincipalId: z.string().uuid(NEGOCIOS_MESSAGES.VALIDACION.RUBRO_INVALIDO).optional(),
     eslogan: z.string().trim().max(160, 'Máximo 160 caracteres').optional().nullable(),
     matriculaProfesional: z.string().trim().max(60, 'Máximo 60 caracteres').optional().nullable(),
-    estado: estadoNegocioSchema.optional(),
+    // No `estado`: unknown keys are stripped, so an owner cannot change the state (HU-12).
     modalidadPrincipal: modalidadAtencionSchema.optional(),
     atiendeADomicilio: z.boolean().optional(),
     haceEnvios: z.boolean().optional(),
@@ -554,6 +556,7 @@ export const negocioResponseSchema = z.object({
   rubroPrincipalId: z.string().uuid().optional(),
   rubroNombre: z.string().optional(),
   estado: estadoNegocioSchema,
+  motivoRechazo: z.string().nullable().optional(),
   planActual: codigoPlanSchema.optional(),
   creadoEn: z.union([z.date(), z.string()]),
   actualizadoEn: z.union([z.date(), z.string()]),
