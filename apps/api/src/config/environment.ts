@@ -30,6 +30,7 @@ const envSchema = z.object({
   S3_SECRET_KEY: z.string().default('mialberdi_minio_secret'),
   S3_BUCKET: z.string().default('mi-alberdi-archivos'),
   S3_REGION: z.string().default('us-east-1'),
+  S3_PUBLIC_URL: z.string().default(''),
   MP_ACCESS_TOKEN: z.string().default(''),
   MP_PUBLIC_KEY: z.string().default(''),
   MP_WEBHOOK_SECRET: z.string().default(''),

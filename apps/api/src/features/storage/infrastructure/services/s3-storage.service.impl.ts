@@ -180,7 +180,7 @@ export class S3StorageServiceImpl implements IStorageService {
   }
 
   getPublicUrl(fileKey: string): string {
-    const baseUrl = envs.S3_ENDPOINT.replace(/\/+$/, '');
+    const baseUrl = (envs.S3_PUBLIC_URL || envs.S3_ENDPOINT).replace(/\/+$/, '');
     return `${baseUrl}/${this.bucket}/${fileKey}`;
   }
 
