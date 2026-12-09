@@ -40,6 +40,10 @@ export class BetterAuthService implements IAuthService {
           // El plugin admin tipa `role` como 'admin' | 'user'; el rol real
           // del sistema se valida en packages/shared (ROLES_USUARIO).
           role: ROLES_USUARIO.COMERCIANTE as never,
+          // El alta administrativa/moderador deja la cuenta verificada sin envío de email.
+          data: {
+            emailVerified: true,
+          },
         },
       });
 
