@@ -23,6 +23,7 @@ import { AnaliticaRoutes } from '@features/analitica/presentation/routes/analiti
 import { OpinionesRoutes } from '@features/opiniones/presentation/routes/opiniones.routes.js';
 import { ModeracionRoutes } from '@features/moderacion/presentation/routes/moderacion.routes.js';
 import { UsuariosRoutes } from '@features/usuarios/presentation/routes/usuarios.routes.js';
+import { PerfilRoutes } from '@features/usuarios/presentation/routes/perfil.routes.js';
 
 export const createApp = (): Express => {
   const app = express();
@@ -95,6 +96,7 @@ export const createApp = (): Express => {
   app.use('/api/opiniones', OpinionesRoutes());
   app.use('/api/moderacion', ModeracionRoutes());
   app.use('/api/admin/usuarios', UsuariosRoutes());
+  app.use('/api/usuarios/perfil', PerfilRoutes());
 
   // Manejador centralizado de errores
   app.use(errorHandler);

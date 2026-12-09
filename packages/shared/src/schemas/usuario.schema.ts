@@ -6,6 +6,7 @@ import { rolUsuarioSchema } from './user.schema.js';
 export const estadoCuentaSchema = z.enum(ESTADOS_CUENTA_VALUES);
 
 const PASSWORD_COMPLEXITY_REGEX = /^(?=.*[a-zA-Z])(?=.*\d)/;
+const TELEFONO_REGEX = /^\+?[0-9\s\-()]{7,20}$/;
 
 export const crearUsuarioComercianteSchema = z.object({
   nombre: z
@@ -45,7 +46,32 @@ export const usuarioPublicoSchema = z.object({
 
 export const UsuarioPublicoSchema = usuarioPublicoSchema;
 
+export const actualizarPerfilSchema = z
+  .object({
+    nombre: z
+      .string()
+      .trim()
+      .min(2, USUARIOS_MESSAGES.VALIDACION.NOMBRE_MIN)
+      .max(80, USUARIOS_MESSAGES.VALIDACION.NOMBRE_MAX)
+      .optional(),
+    telefono: z
+      .string()
+      .trim()
+      .max(30, USUARIOS_MESSAGES.VALIDACION.TELEFONO_MAX)
+      .regex(TELEFONO_REGEX, USUARIOS_MESSAGES.VALIDACION.TELEFONO_INVALIDO)
+      .nullable()
+      .optional(),
+  })
+  .strict()
+  .refine(
+    (data) => data.nombre !== undefined || data.telefono !== undefined,
+    { message: USUARIOS_MESSAGES.VALIDACION.PERFIL_SIN_CAMBIOS }
+  );
+
+export const ActualizarPerfilSchema = actualizarPerfilSchema;
+
 export type CrearUsuarioComercianteInput = z.infer<
   typeof crearUsuarioComercianteSchema
 >;
+export type ActualizarPerfilInput = z.infer<typeof actualizarPerfilSchema>;
 export type UsuarioPublicoDto = z.infer<typeof usuarioPublicoSchema>;
