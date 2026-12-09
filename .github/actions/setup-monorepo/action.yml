@@ -1,0 +1,35 @@
+name: Setup Monorepo
+description: Configura pnpm, Node.js con caché de pnpm, instala dependencias y compila @mi-alberdi/shared
+
+inputs:
+  generate-prisma:
+    description: Si debe generar el cliente de Prisma para @mi-alberdi/api
+    required: false
+    default: 'false'
+
+runs:
+  using: composite
+  steps:
+    - name: Setup pnpm
+      uses: pnpm/action-setup@v4
+      with:
+        version: 9
+
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: 22
+        cache: pnpm
+
+    - name: Install dependencies
+      shell: bash
+      run: pnpm install --frozen-lockfile
+
+    - name: Build shared package
+      shell: bash
+      run: pnpm --filter @mi-alberdi/shared build
+
+    - name: Generate Prisma Client
+      if: inputs.generate-prisma == 'true'
+      shell: bash
+      run: pnpm --filter @mi-alberdi/api db:generate
