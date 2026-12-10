@@ -91,3 +91,98 @@
  *       409:
  *         description: El correo electrónico ya se encuentra registrado en el sistema
  */
+
+/**
+ * @openapi
+ * /api/usuarios/perfil:
+ *   get:
+ *     summary: Obtener el perfil propio del usuario autenticado
+ *     tags: [Usuarios]
+ *     security:
+ *       - bearerAuth: []
+ *       - cookieAuth: []
+ *     responses:
+ *       200:
+ *         description: Perfil obtenido exitosamente
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 ok:
+ *                   type: boolean
+ *                   example: true
+ *                 message:
+ *                   type: string
+ *                   example: Perfil obtenido exitosamente
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     id:
+ *                       type: string
+ *                       format: uuid
+ *                     nombre:
+ *                       type: string
+ *                     apellido:
+ *                       type: string
+ *                       nullable: true
+ *                     email:
+ *                       type: string
+ *                     telefono:
+ *                       type: string
+ *                       nullable: true
+ *                     avatarUrl:
+ *                       type: string
+ *                       nullable: true
+ *                     rol:
+ *                       type: string
+ *                       example: vecino
+ *                     estado:
+ *                       type: string
+ *                       example: activo
+ *                     puedeProbarPremium:
+ *                       type: boolean
+ *                     creadoEn:
+ *                       type: string
+ *                       format: date-time
+ *                     actualizadoEn:
+ *                       type: string
+ *                       format: date-time
+ *       401:
+ *         description: No autenticado / Token de acceso no proporcionado o inválido
+ *       404:
+ *         description: Usuario no encontrado
+ *   patch:
+ *     summary: Actualizar datos editables del perfil propio (nombre y teléfono)
+ *     tags: [Usuarios]
+ *     security:
+ *       - bearerAuth: []
+ *       - cookieAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             additionalProperties: false
+ *             properties:
+ *               nombre:
+ *                 type: string
+ *                 minLength: 2
+ *                 maxLength: 80
+ *                 example: Juan Pérez
+ *               telefono:
+ *                 type: string
+ *                 maxLength: 30
+ *                 nullable: true
+ *                 example: "+54 3865 123456"
+ *     responses:
+ *       200:
+ *         description: Perfil actualizado exitosamente
+ *       400:
+ *         description: Datos inválidos, cuerpo vacío o campos no permitidos
+ *       401:
+ *         description: No autenticado / Token de acceso no proporcionado o inválido
+ *       404:
+ *         description: Usuario no encontrado
+ */
