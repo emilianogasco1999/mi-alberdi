@@ -1,6 +1,11 @@
 import type {
+  ActualizarPerfilInput,
   CrearUsuarioComercianteInput,
   UsuarioPublicoDto,
 } from '../schemas/usuario.schema.js';
 
-export type { CrearUsuarioComercianteInput, UsuarioPublicoDto };
+export type {
+  ActualizarPerfilInput,
+  CrearUsuarioComercianteInput,
+  UsuarioPublicoDto,
+};

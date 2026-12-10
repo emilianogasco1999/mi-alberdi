@@ -30,6 +30,7 @@ const envSchema = z.object({
   S3_SECRET_KEY: z.string().default('mialberdi_minio_secret'),
   S3_BUCKET: z.string().default('mi-alberdi-archivos'),
   S3_REGION: z.string().default('us-east-1'),
+  S3_PUBLIC_URL: z.string().default(''),
   MP_ACCESS_TOKEN: z.string().default(''),
   MP_PUBLIC_KEY: z.string().default(''),
   MP_WEBHOOK_SECRET: z.string().default(''),
@@ -39,6 +40,18 @@ const envSchema = z.object({
   MP_WEBHOOK_URL: z
     .string()
     .default('http://localhost:4000/api/membresias/pagos/webhook/mercadopago'),
+  SMTP_HOST: z.string().default('smtp.gmail.com'),
+  SMTP_PORT: z.coerce.number().int().positive().default(465),
+  SMTP_SECURE: z
+    .enum(['true', 'false'])
+    .default('true')
+    .transform((value) => value === 'true'),
+  SMTP_USER: z.string().default(''),
+  SMTP_PASS: z.string().default(''),
+  SMTP_FROM: z.string().default('Mi Alberdi <no-reply@mialberdi.com.ar>'),
+  EMAIL_VERIFICATION_CALLBACK_URL: z
+    .string()
+    .default('http://localhost:3000/verificar-email'),
 });
 
 
