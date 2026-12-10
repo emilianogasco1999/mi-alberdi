@@ -9,6 +9,7 @@ import { auditContextMiddleware } from '@core/presentation/middlewares/auditCont
 import {
   generalRateLimiter,
   signUpRateLimiter,
+  verificationEmailRateLimiter,
 } from '@core/presentation/middlewares/rateLimiter.middleware.js';
 import { errorHandler } from '@core/presentation/middlewares/errorHandler.middleware.js';
 import { toNodeHandler } from 'better-auth/node';
@@ -83,6 +84,7 @@ export const createApp = (): Express => {
 
   // Rutas de Autenticación (Better Auth)
   app.use('/api/auth/sign-up/email', signUpRateLimiter);
+  app.use('/api/auth/send-verification-email', verificationEmailRateLimiter);
   app.all('/api/auth', toNodeHandler(auth));
   app.all('/api/auth/*', toNodeHandler(auth));
   app.use('/api/taxonomia', TaxonomiaRoutes());

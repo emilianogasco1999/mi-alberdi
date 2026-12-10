@@ -47,3 +47,21 @@ export const signUpRateLimiter = rateLimit({
     },
   },
 });
+
+/**
+ * Reenvío de correo de verificación: evita abuso de SMTP y spam desde una misma IP.
+ */
+export const verificationEmailRateLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 5,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    ok: false,
+    error: {
+      code: 'AUTH_RATE_LIMIT',
+      message:
+        'Demasiados intentos de reenvío de verificación. Intentá nuevamente en unos minutos.',
+    },
+  },
+});
