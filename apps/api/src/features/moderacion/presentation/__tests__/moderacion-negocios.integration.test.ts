@@ -19,7 +19,7 @@ describe('Integración HU-12: moderación de negocios nuevos', () => {
   const crearUsuario = async (rol: string): Promise<void> => {
     const email = emailFor(rol);
     await auth.api.createUser({ body: { name: `Usuario ${rol}`, email, password: PASSWORD } });
-    const user = await prisma.user.update({ where: { email }, data: { role: rol } });
+    const user = await prisma.user.update({ where: { email }, data: { role: rol, emailVerified: true } });
     userIds.set(rol, user.id);
     const login = await request(app).post('/api/auth/sign-in/email').send({ email, password: PASSWORD });
     cookies.set(rol, (login.headers['set-cookie'] as unknown as string[]) ?? []);

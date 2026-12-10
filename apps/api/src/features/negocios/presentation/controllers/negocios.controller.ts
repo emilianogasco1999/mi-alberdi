@@ -1,6 +1,7 @@
 import type { Request, Response } from 'express';
 import { z } from 'zod';
 import { prisma } from '@core/infrastructure/database/prisma.service.js';
+import { EmailNotificadorNegocio } from '@core/infrastructure/notifications/email-notificador-negocio.js';
 import { response } from '@core/presentation/utils/response.js';
 import { NotFoundError, UnauthorizedError } from '@core/domain/errors/appErrors.js';
 import type { IStorageService } from '../../../storage/domain/services/IStorageService.js';
@@ -49,10 +50,11 @@ export class NegociosController {
     this.repository = repository ?? new NegociosRepositoryImpl();
     const roles = rolUsuarioService ?? new PrismaRolUsuarioService();
     this.subirAssetsUseCase = new SubirAssetsNegocioUseCase(storage ?? new S3StorageServiceImpl());
-    this.altaWizardUseCase = new AltaNegocioWizardUseCase(this.repository, roles);
+    const notificador = new EmailNotificadorNegocio();
+    this.altaWizardUseCase = new AltaNegocioWizardUseCase(this.repository, roles, notificador);
     this.getDetalleUseCase = new GetNegocioDetalleUseCase(this.repository);
     this.getPublicoUseCase = new GetNegocioPublicoUseCase(this.repository);
-    this.crearNegocioUseCase = new CrearNegocioUseCase(this.repository, roles);
+    this.crearNegocioUseCase = new CrearNegocioUseCase(this.repository, roles, notificador);
     this.listarMisNegociosUseCase = new ListarMisNegociosUseCase(this.repository);
     this.actualizarNegocioUseCase = new ActualizarNegocioUseCase(this.repository);
     this.createSucursalUseCase = new CreateSucursalUseCase(this.repository);

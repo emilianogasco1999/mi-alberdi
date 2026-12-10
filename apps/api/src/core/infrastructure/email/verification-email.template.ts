@@ -1,12 +1,5 @@
 import type { SendEmailPayload } from '../../domain/ports/email.service.port.js';
-
-const escapeHtml = (value: string): string =>
-  value
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-    .replaceAll("'", '&#39;');
+import { escapeHtml } from './escape-html.js';
 
 export const buildVerificationEmail = (params: {
   to: string;

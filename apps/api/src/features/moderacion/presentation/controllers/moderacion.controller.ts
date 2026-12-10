@@ -16,6 +16,7 @@ import { GetFeedbacksUseCase } from '../../application/use-cases/get-feedbacks.u
 import { GetNegociosEnRevisionUseCase } from '../../application/use-cases/get-negocios-en-revision.use-case.js';
 import { ResolverRevisionNegocioUseCase } from '../../application/use-cases/resolver-revision-negocio.use-case.js';
 import { MarcarFeedbackLeidoUseCase } from '../../application/use-cases/marcar-feedback-leido.use-case.js';
+import { EmailNotificadorNegocio } from '@core/infrastructure/notifications/email-notificador-negocio.js';
 
 export class ModeracionController {
   private readonly repository = new ModeracionRepositoryImpl();
@@ -47,6 +48,7 @@ export class ModeracionController {
   );
   private readonly resolverRevisionNegocioUseCase = new ResolverRevisionNegocioUseCase(
     this.repository,
+    new EmailNotificadorNegocio(),
   );
 
   // Revisión de negocios nuevos (HU-12)
