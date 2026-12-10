@@ -47,6 +47,14 @@ services:
     volumes:
       - minio_dev_data:/data
 
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: mi_alberdi_mailpit_dev
+    restart: unless-stopped
+    ports:
+      - '${MAILPIT_SMTP_PORT:-1025}:1025' # Puerto SMTP local para desarrollo
+      - '${MAILPIT_UI_PORT:-8025}:8025' # Interfaz Web para inspeccionar correos (http://localhost:8025)
+
   backup:
     container_name: mi_alberdi_backup_dev
     restart: unless-stopped
