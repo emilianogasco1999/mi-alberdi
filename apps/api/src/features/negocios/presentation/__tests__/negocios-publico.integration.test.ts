@@ -38,7 +38,7 @@ describe('Integración SUB-BE-05.1: GET /api/negocios/publico/:identificador (fi
 
   before(async () => {
     await auth.api.createUser({ body: { name: 'Comerciante Publico HU05', email, password } });
-    await prisma.user.update({ where: { email }, data: { role: 'comerciante' } });
+    await prisma.user.update({ where: { email }, data: { role: 'comerciante', emailVerified: true } });
 
     const login = await request(app).post('/api/auth/sign-in/email').send({ email, password });
     cookies = (login.headers['set-cookie'] as unknown as string[]) || [];

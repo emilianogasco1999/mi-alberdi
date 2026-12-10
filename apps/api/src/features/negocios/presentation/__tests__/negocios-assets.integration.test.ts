@@ -28,7 +28,7 @@ describe('Integración HU-03: persistencia de logo y banner de negocios', () => 
     for (const clave of ['a', 'b'] as const) {
       const email = emails[clave];
       const creado = await auth.api.createUser({ body: { name: `Assets ${clave}`, email, password } });
-      await prisma.user.update({ where: { email }, data: { role: 'comerciante' } });
+      await prisma.user.update({ where: { email }, data: { role: 'comerciante', emailVerified: true } });
       const login = await request(mainApp).post('/api/auth/sign-in/email').send({ email, password });
       usuarios[clave] = {
         id: creado.user.id,

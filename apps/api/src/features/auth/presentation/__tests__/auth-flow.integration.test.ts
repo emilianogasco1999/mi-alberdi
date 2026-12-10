@@ -74,7 +74,7 @@ describe('Integración: Flujo Completo de Autenticación con Better Auth (SUB-BE
 
     await prisma.user.update({
       where: { email: vecinoCredentials.email },
-      data: { role: 'vecino' },
+      data: { role: 'vecino', emailVerified: true },
     });
   });
 

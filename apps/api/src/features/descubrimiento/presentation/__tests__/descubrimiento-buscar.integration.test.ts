@@ -55,7 +55,7 @@ describe('Integración HU-04: GET /api/descubrimiento/buscar (búsqueda pública
 
   before(async () => {
     await auth.api.createUser({ body: { name: 'Comerciante Buscar HU04', email, password } });
-    await prisma.user.update({ where: { email }, data: { role: 'comerciante' } });
+    await prisma.user.update({ where: { email }, data: { role: 'comerciante', emailVerified: true } });
     const login = await request(app).post('/api/auth/sign-in/email').send({ email, password });
     cookies = (login.headers['set-cookie'] as unknown as string[]) || [];
 

@@ -78,11 +78,13 @@ describe('Integración: Verificación de Email con Better Auth (SUB-BE-17.1)', (
       .query({ token });
     assert.equal(verifyRes.status, 200);
 
-    // 5. Reutilizar el mismo token falla (un solo uso)
+    // 5. Reusing the token grants nothing: Better Auth tokens are stateless JWTs, so an
+    // already-verified account answers 200 with user null and opens no new session.
     const reuseRes = await request(app)
       .get('/api/auth/verify-email')
       .query({ token });
-    assert.notEqual(reuseRes.status, 200);
+    assert.equal(reuseRes.body.user, null);
+    assert.equal(reuseRes.headers['set-cookie'], undefined);
 
     // 6. Ahora sí puede iniciar sesión
     const loginRes = await request(app)
