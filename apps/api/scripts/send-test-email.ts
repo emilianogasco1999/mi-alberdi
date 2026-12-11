@@ -15,6 +15,8 @@
  *   pnpm --filter @mi-alberdi/api exec tsx scripts/send-test-email.ts tu-email@gmail.com business-approved
  *   pnpm --filter @mi-alberdi/api exec tsx scripts/send-test-email.ts tu-email@gmail.com business-rejected
  *   pnpm --filter @mi-alberdi/api exec tsx scripts/send-test-email.ts tu-email@gmail.com verification-request
+ *   pnpm --filter @mi-alberdi/api exec tsx scripts/send-test-email.ts tu-email@gmail.com admin-new-business
+ *   pnpm --filter @mi-alberdi/api exec tsx scripts/send-test-email.ts tu-email@gmail.com admin-new-user
  */
 import { NodemailerEmailService } from '../src/core/infrastructure/email/nodemailer-email.service.js';
 import { buildVerificationEmail } from '../src/core/infrastructure/email/verification-email.template.js';
@@ -27,6 +29,10 @@ import {
   buildNegocioRechazadoEmail,
 } from '../src/core/infrastructure/email/negocio-estado-email.templates.js';
 import { buildSolicitudVerificacionEmail } from '../src/core/infrastructure/email/verificacion-solicitud-email.template.js';
+import {
+  buildAdminNuevoNegocioEmail,
+  buildAdminNuevoUsuarioEmail,
+} from '../src/core/infrastructure/email/admin-alert-email.templates.js';
 
 type TemplateOption =
   | 'verification'
@@ -37,6 +43,8 @@ type TemplateOption =
   | 'business-approved'
   | 'business-rejected'
   | 'verification-request'
+  | 'admin-new-business'
+  | 'admin-new-user'
   | 'all';
 
 const main = async (): Promise<void> => {
@@ -134,6 +142,30 @@ const main = async (): Promise<void> => {
       }),
     );
     console.log(`Correo de solicitud de verificación procesado para ${to}`);
+  }
+
+  if (template === 'admin-new-business' || template === 'all') {
+    await emailService.sendEmail(
+      buildAdminNuevoNegocioEmail({
+        to,
+        nombreComercial: 'Phapatus Calzados',
+        propietarioNombre: nombre,
+      }),
+    );
+    console.log(`Correo admin de nuevo negocio procesado para ${to}`);
+  }
+
+  if (template === 'admin-new-user' || template === 'all') {
+    await emailService.sendEmail(
+      buildAdminNuevoUsuarioEmail({
+        to,
+        nombreUsuario: nombre,
+        emailUsuario: 'nuevo@mialberdi.com',
+        rol: 'vecino',
+        origen: 'Registro público',
+      }),
+    );
+    console.log(`Correo admin de nuevo usuario procesado para ${to}`);
   }
 };
 

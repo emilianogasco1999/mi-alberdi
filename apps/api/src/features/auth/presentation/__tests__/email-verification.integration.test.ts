@@ -58,10 +58,11 @@ describe('Integración: Verificación de Email con Better Auth (SUB-BE-17.1)', (
     assert.equal(signUpRes.status, 200);
     assert.equal(signUpRes.body.user.emailVerified, false);
 
-    // 2. Se envió el correo de verificación
-    assert.equal(emailService.sentEmails.length, 1);
-    assert.equal(emailService.sentEmails[0].to, email);
-    const verifyUrl = extractVerificationUrl(emailService.sentEmails[0].text);
+    // 2. Se envió el correo de verificación al usuario
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    const userEmailsAfterSignUp = emailService.sentEmails.filter((m) => m.to === email);
+    assert.equal(userEmailsAfterSignUp.length, 1);
+    const verifyUrl = extractVerificationUrl(userEmailsAfterSignUp[0].text);
     const parsedUrl = new URL(verifyUrl);
     const token = parsedUrl.searchParams.get('token');
     assert.ok(token, 'La URL debe incluir el query param token');
@@ -80,9 +81,9 @@ describe('Integración: Verificación de Email con Better Auth (SUB-BE-17.1)', (
 
     // Se envió el correo de bienvenida al completar la verificación
     await new Promise((resolve) => setTimeout(resolve, 50));
-    assert.equal(emailService.sentEmails.length, 2);
-    assert.equal(emailService.sentEmails[1].to, email);
-    assert.match(emailService.sentEmails[1].subject, /Bienvenido a Mi Alberdi/);
+    const userEmailsAfterVerify = emailService.sentEmails.filter((m) => m.to === email);
+    assert.equal(userEmailsAfterVerify.length, 2);
+    assert.match(userEmailsAfterVerify[1].subject, /Bienvenido a Mi Alberdi/);
 
     // 5. Reusing the token grants nothing: Better Auth tokens are stateless JWTs, so an
     // already-verified account answers 200 with user null and opens no new session.
@@ -130,13 +131,13 @@ describe('Integración: Verificación de Email con Better Auth (SUB-BE-17.1)', (
     });
 
     await new Promise((resolve) => setTimeout(resolve, 50));
+    const userEmails = emailService.sentEmails.filter((m) => m.to === email);
     assert.equal(
-      emailService.sentEmails.length,
+      userEmails.length,
       1,
       'Debe enviar correo de bienvenida y no de verificación en alta administrativa',
     );
-    assert.equal(emailService.sentEmails[0].to, email);
-    assert.match(emailService.sentEmails[0].subject, /Bienvenido a Mi Alberdi/);
+    assert.match(userEmails[0].subject, /Bienvenido a Mi Alberdi/);
 
     const userInDb = await prisma.user.findUnique({ where: { email } });
     assert.ok(userInDb);
