@@ -39,6 +39,16 @@ class MockModeracionRepository implements IModeracionRepository {
   public reportes: ReporteModeracionDTO[] = [];
   public feedbacks: FeedbackPlataformaDTO[] = [];
 
+  async findNegocioParaRevision(): Promise<null> {
+    return null;
+  }
+  async resolverRevisionNegocio(): Promise<null> {
+    return null;
+  }
+  async getNegociosEnRevision(): Promise<never> {
+    throw new Error('no usado en estos tests');
+  }
+
   async findNegocioById(id: string): Promise<NegocioMetadata | null> {
     return this.negocios.find((n) => n.id === id) || null;
   }

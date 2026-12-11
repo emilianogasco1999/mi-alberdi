@@ -53,6 +53,37 @@ export type ResolverSolicitudVerificacionInput = z.infer<
 >;
 
 // =============================================================================
+// REVISIÓN DE NEGOCIOS NUEVOS (HU-12)
+// =============================================================================
+
+export const DECISIONES_REVISION_NEGOCIO = ['aprobar', 'rechazar'] as const;
+export type DecisionRevisionNegocio = (typeof DECISIONES_REVISION_NEGOCIO)[number];
+
+/** Body of `PATCH /api/moderacion/negocios/:negocioId/resolver`. */
+export const resolverRevisionNegocioSchema = z
+  .object({
+    decision: z.enum(DECISIONES_REVISION_NEGOCIO, {
+      message: 'La decisión debe ser aprobar o rechazar',
+    }),
+    motivo: z
+      .string()
+      .trim()
+      .max(500, 'El motivo de rechazo no puede superar 500 caracteres')
+      .optional()
+      .nullable(),
+  })
+  .refine(
+    (data) =>
+      data.decision !== 'rechazar' || Boolean(data.motivo && data.motivo.trim().length >= 3),
+    {
+      message: 'Debés ingresar un motivo si rechazás el negocio',
+      path: ['motivo'],
+    },
+  );
+
+export type ResolverRevisionNegocioInput = z.infer<typeof resolverRevisionNegocioSchema>;
+
+// =============================================================================
 // REPORTES DE MODERACIÓN
 // =============================================================================
 

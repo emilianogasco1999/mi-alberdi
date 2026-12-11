@@ -34,7 +34,7 @@ describe('Integración SUB-BE-03.3: Endpoints de Negocios y Middleware de Carga 
       }
       await prisma.user.update({
         where: { email },
-        data: { role: 'comerciante' },
+        data: { role: 'comerciante', emailVerified: true },
       });
     }
 

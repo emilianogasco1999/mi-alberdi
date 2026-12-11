@@ -107,14 +107,20 @@ export type AlcanceEnvio = (typeof ALCANCES_ENVIO)[keyof typeof ALCANCES_ENVIO];
 
 export const ESTADOS_NEGOCIO = {
   BORRADOR: 'borrador',
+  /** Awaiting review by an admin or moderator (HU-12). Not public. */
+  PENDIENTE: 'pendiente',
   ACTIVO: 'activo',
+  /** Rejected by an admin or moderator with a reason (HU-12). Not public. */
+  RECHAZADO: 'rechazado',
   PAUSADO: 'pausado',
   SUSPENDIDO: 'suspendido',
 } as const;
 
 export const ESTADOS_NEGOCIO_VALUES = [
   ESTADOS_NEGOCIO.BORRADOR,
+  ESTADOS_NEGOCIO.PENDIENTE,
   ESTADOS_NEGOCIO.ACTIVO,
+  ESTADOS_NEGOCIO.RECHAZADO,
   ESTADOS_NEGOCIO.PAUSADO,
   ESTADOS_NEGOCIO.SUSPENDIDO,
 ] as const;

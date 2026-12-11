@@ -49,11 +49,13 @@ describe('Integración HU-04: GET /api/descubrimiento/buscar (búsqueda pública
       });
     assert.equal(res.status, 201, JSON.stringify(res.body));
     creados[tipoPerfil] = res.body.data.id as string;
+    // HU-12: a comerciante's business starts pendiente; approve it so it is searchable.
+    await prisma.negocio.update({ where: { id: creados[tipoPerfil] }, data: { estado: 'activo' } });
   };
 
   before(async () => {
     await auth.api.createUser({ body: { name: 'Comerciante Buscar HU04', email, password } });
-    await prisma.user.update({ where: { email }, data: { role: 'comerciante' } });
+    await prisma.user.update({ where: { email }, data: { role: 'comerciante', emailVerified: true } });
     const login = await request(app).post('/api/auth/sign-in/email').send({ email, password });
     cookies = (login.headers['set-cookie'] as unknown as string[]) || [];
 
