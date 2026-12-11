@@ -26,6 +26,7 @@ describe('HU-05: GetNegocioPublicoUseCase (ficha pública)', () => {
         telefono: '+54 9 3865 112233',
         direccion: 'Av. Campero 312',
       }),
+      'admin',
     );
     slug = creado.slug;
     negocioId = creado.id;
@@ -44,9 +45,9 @@ describe('HU-05: GetNegocioPublicoUseCase (ficha pública)', () => {
     });
   });
 
-  for (const estado of ['borrador', 'pausado', 'suspendido'] as const) {
+  for (const estado of ['borrador', 'pendiente', 'rechazado', 'pausado', 'suspendido'] as const) {
     it(`responde 404 si el negocio está en estado "${estado}"`, async () => {
-      await repository.update(negocioId, { estado });
+      await repository.update(negocioId, {}, { estado });
 
       await assert.rejects(() => getNegocioPublico.execute(slug), {
         message: 'El perfil de negocio no fue encontrado',

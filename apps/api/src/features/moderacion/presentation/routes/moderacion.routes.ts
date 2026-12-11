@@ -4,6 +4,7 @@ import {
   crearReporteSchema,
   marcarFeedbackLeidoSchema,
   resolverReporteSchema,
+  resolverRevisionNegocioSchema,
   resolverSolicitudVerificacionSchema,
   solicitarVerificacionSchema,
 } from '@mi-alberdi/shared';
@@ -16,6 +17,27 @@ import { ModeracionController } from '../controllers/moderacion.controller.js';
 export const ModeracionRoutes = (): Router => {
   const router = Router();
   const controller = new ModeracionController();
+
+  // ==========================================
+  // 0. Revisión de negocios nuevos (HU-12)
+  // ==========================================
+
+  // Admin / Moderador lista negocios pendientes (default) o rechazados
+  router.get(
+    '/negocios',
+    authMiddleware,
+    requireRole(['admin', 'moderador']),
+    catchedAsync(controller.getNegociosEnRevision),
+  );
+
+  // Admin / Moderador aprueba o rechaza un negocio pendiente
+  router.patch(
+    '/negocios/:negocioId/resolver',
+    authMiddleware,
+    requireRole(['admin', 'moderador']),
+    validateRequest(resolverRevisionNegocioSchema),
+    catchedAsync(controller.resolverRevisionNegocio),
+  );
 
   // ==========================================
   // 1. Solicitudes de Verificación de Comercios
