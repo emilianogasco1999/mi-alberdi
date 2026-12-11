@@ -6,6 +6,11 @@ import { getEmailService } from '../email/email.provider.js';
 import { buildVerificationEmail } from '../email/verification-email.template.js';
 import { buildWelcomeEmail } from '../email/welcome-email.template.js';
 import { buildPasswordResetEmail } from '../email/password-reset-email.template.js';
+import { buildAdminNuevoUsuarioEmail } from '../email/admin-alert-email.templates.js';
+import {
+  resolveAdminAlertRecipients,
+  type FindAdminEmails,
+} from '../notifications/admin-alert-recipients.js';
 
 const getAppExploreUrl = (): string =>
   process.env.CORS_ORIGIN || 'http://localhost:3000';
@@ -33,9 +38,51 @@ export const dispatchWelcomeEmail = (user: {
     });
 };
 
-export const handleUserCreatedWelcomeEmail = async (user: {
+export const dispatchAdminNewUserAlert = async (
+  user: {
+    email: string;
+    name?: string | null;
+    role?: string | null;
+    emailVerified?: boolean;
+  },
+  findAdminEmails?: FindAdminEmails,
+): Promise<void> => {
+  const recipients = await resolveAdminAlertRecipients({
+    findAdminEmails,
+    excludeEmail: user.email,
+  });
+
+  const origen = user.emailVerified ? 'OAuth / Alta directa' : 'Registro público';
+
+  for (const adminEmail of recipients) {
+    const payload = buildAdminNuevoUsuarioEmail({
+      to: adminEmail,
+      nombreUsuario: user.name,
+      emailUsuario: user.email,
+      rol: user.role,
+      origen,
+    });
+
+    await getEmailService()
+      .sendEmail(payload)
+      .then(() => {
+        console.info(
+          `[AdminAlert] Aviso de nuevo usuario (${user.email}) enviado a ${adminEmail}`,
+        );
+      })
+      .catch((error: unknown) => {
+        console.error(
+          `[AdminAlert] Error enviando aviso de nuevo usuario a ${adminEmail}:`,
+          error,
+        );
+      });
+  }
+};
+
+export const handleUserCreatedAlerts = async (user: {
   email: string;
   name?: string | null;
+  role?: string | null;
   emailVerified?: boolean;
 }): Promise<void> => {
   // Usuarios creados ya verificados (OAuth como Google o alta por admin)
@@ -43,6 +90,10 @@ export const handleUserCreatedWelcomeEmail = async (user: {
   if (user.emailVerified) {
     dispatchWelcomeEmail(user);
   }
+
+  void dispatchAdminNewUserAlert(user).catch((error: unknown) => {
+    console.error('[AdminAlert] Error resolviendo destinatarios admin:', error);
+  });
 };
 
 export const auth = betterAuth({
@@ -137,7 +188,7 @@ export const auth = betterAuth({
     user: {
       create: {
         after: async (user) => {
-          await handleUserCreatedWelcomeEmail(user);
+          await handleUserCreatedAlerts(user);
         },
       },
     },

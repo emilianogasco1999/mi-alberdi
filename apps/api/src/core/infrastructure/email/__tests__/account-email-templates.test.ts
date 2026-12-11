@@ -6,7 +6,7 @@ import { InMemoryEmailService } from '../in-memory-email.service.js';
 import { resetEmailService, setEmailService } from '../email.provider.js';
 import {
   dispatchWelcomeEmail,
-  handleUserCreatedWelcomeEmail,
+  handleUserCreatedAlerts,
 } from '../../auth/better-auth.config.js';
 
 describe('Templates de Cuenta: Verificación y Bienvenida (SUB-BE-11.2)', () => {
@@ -79,28 +79,33 @@ describe('Templates de Cuenta: Verificación y Bienvenida (SUB-BE-11.2)', () => 
     assert.match(xssPayload.html, /&lt;script&gt;alert\(1\)&lt;\/script&gt;/);
   });
 
-  it('handleUserCreatedWelcomeEmail NO envía bienvenida si emailVerified es false (registro público pendiente)', async () => {
-    await handleUserCreatedWelcomeEmail({
+  it('handleUserCreatedAlerts NO envía bienvenida si emailVerified es false (registro público pendiente)', async () => {
+    await handleUserCreatedAlerts({
       email: 'pendiente@mialberdi.com',
       name: 'Vecino Pendiente',
       emailVerified: false,
     });
 
     await new Promise((resolve) => setTimeout(resolve, 10));
-    assert.equal(emailService.sentEmails.length, 0);
+    const userMails = emailService.sentEmails.filter(
+      (m) => m.to === 'pendiente@mialberdi.com',
+    );
+    assert.equal(userMails.length, 0);
   });
 
-  it('handleUserCreatedWelcomeEmail envía bienvenida cuando emailVerified es true (Google OAuth o alta por admin)', async () => {
-    await handleUserCreatedWelcomeEmail({
+  it('handleUserCreatedAlerts envía bienvenida cuando emailVerified es true (Google OAuth o alta por admin)', async () => {
+    await handleUserCreatedAlerts({
       email: 'google@mialberdi.com',
       name: 'Usuario Google',
       emailVerified: true,
     });
 
     await new Promise((resolve) => setTimeout(resolve, 10));
-    assert.equal(emailService.sentEmails.length, 1);
-    assert.equal(emailService.sentEmails[0].to, 'google@mialberdi.com');
-    assert.match(emailService.sentEmails[0].subject, /Bienvenido a Mi Alberdi/);
+    const userMails = emailService.sentEmails.filter(
+      (m) => m.to === 'google@mialberdi.com',
+    );
+    assert.equal(userMails.length, 1);
+    assert.match(userMails[0].subject, /Bienvenido a Mi Alberdi/);
   });
 
   it('dispatchWelcomeEmail envía bienvenida al completar verificación de email (registro público)', async () => {
