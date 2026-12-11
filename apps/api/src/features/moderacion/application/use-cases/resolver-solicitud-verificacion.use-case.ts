@@ -3,10 +3,16 @@ import type {
   ResolverSolicitudVerificacionInput,
   SolicitudVerificacionDTO,
 } from '@mi-alberdi/shared';
+import type { INotificadorVerificacion } from '@core/domain/ports/notificador-verificacion.port.js';
+import { LogNotificadorVerificacion } from '@core/infrastructure/notifications/log-notificador-verificacion.js';
+import { safeNotify } from '@core/infrastructure/notifications/safe-notify.js';
 import type { IModeracionRepository } from '../../domain/repositories/IModeracionRepository.js';
 
 export class ResolverSolicitudVerificacionUseCase {
-  constructor(private readonly moderacionRepo: IModeracionRepository) {}
+  constructor(
+    private readonly moderacionRepo: IModeracionRepository,
+    private readonly notificador: INotificadorVerificacion = new LogNotificadorVerificacion(),
+  ) {}
 
   async execute(
     id: string,
@@ -33,10 +39,22 @@ export class ResolverSolicitudVerificacionUseCase {
       );
     }
 
-    return this.moderacionRepo.resolverSolicitudVerificacion(
+    const resuelta = await this.moderacionRepo.resolverSolicitudVerificacion(
       id,
       input,
       revisadoPorId,
     );
+
+    await safeNotify(() =>
+      this.notificador.solicitudResuelta({
+        negocioId: resuelta.negocioId,
+        nombreComercial: resuelta.nombreNegocio,
+        solicitanteId: resuelta.solicitanteId,
+        estado: resuelta.estado === 'aprobada' ? 'aprobada' : 'rechazada',
+        motivoRechazo: resuelta.motivoRechazo,
+      }),
+    );
+
+    return resuelta;
   }
 }
