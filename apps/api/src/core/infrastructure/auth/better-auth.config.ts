@@ -5,6 +5,7 @@ import { prisma } from '../database/prisma.service.js';
 import { getEmailService } from '../email/email.provider.js';
 import { buildVerificationEmail } from '../email/verification-email.template.js';
 import { buildWelcomeEmail } from '../email/welcome-email.template.js';
+import { buildPasswordResetEmail } from '../email/password-reset-email.template.js';
 
 const getAppExploreUrl = (): string =>
   process.env.CORS_ORIGIN || 'http://localhost:3000';
@@ -76,6 +77,24 @@ export const auth = betterAuth({
   emailAndPassword: {
     enabled: true,
     requireEmailVerification: true,
+    resetPasswordTokenExpiresIn: 3600,
+    sendResetPassword: async ({ user, url }) => {
+      const emailPayload = buildPasswordResetEmail({
+        to: user.email,
+        nombre: user.name,
+        url,
+        expiresInMinutes: 60,
+      });
+
+      void getEmailService()
+        .sendEmail(emailPayload)
+        .catch((error: unknown) => {
+          console.error(
+            '[PasswordReset] Error enviando correo de restablecimiento:',
+            error,
+          );
+        });
+    },
   },
   emailVerification: {
     sendOnSignUp: true,
