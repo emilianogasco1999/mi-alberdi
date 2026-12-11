@@ -11,18 +11,32 @@
  *   pnpm --filter @mi-alberdi/api exec tsx scripts/send-test-email.ts tu-email@gmail.com welcome
  *   pnpm --filter @mi-alberdi/api exec tsx scripts/send-test-email.ts tu-email@gmail.com reset
  *   pnpm --filter @mi-alberdi/api exec tsx scripts/send-test-email.ts tu-email@gmail.com password-changed
+ *   pnpm --filter @mi-alberdi/api exec tsx scripts/send-test-email.ts tu-email@gmail.com business-created
+ *   pnpm --filter @mi-alberdi/api exec tsx scripts/send-test-email.ts tu-email@gmail.com business-approved
+ *   pnpm --filter @mi-alberdi/api exec tsx scripts/send-test-email.ts tu-email@gmail.com business-rejected
+ *   pnpm --filter @mi-alberdi/api exec tsx scripts/send-test-email.ts tu-email@gmail.com verification-request
  */
 import { NodemailerEmailService } from '../src/core/infrastructure/email/nodemailer-email.service.js';
 import { buildVerificationEmail } from '../src/core/infrastructure/email/verification-email.template.js';
 import { buildWelcomeEmail } from '../src/core/infrastructure/email/welcome-email.template.js';
 import { buildPasswordResetEmail } from '../src/core/infrastructure/email/password-reset-email.template.js';
 import { buildPasswordChangedEmail } from '../src/core/infrastructure/email/password-changed-email.template.js';
+import {
+  buildNegocioAprobadoEmail,
+  buildNegocioCreadoEmail,
+  buildNegocioRechazadoEmail,
+} from '../src/core/infrastructure/email/negocio-estado-email.templates.js';
+import { buildSolicitudVerificacionEmail } from '../src/core/infrastructure/email/verificacion-solicitud-email.template.js';
 
 type TemplateOption =
   | 'verification'
   | 'welcome'
   | 'reset'
   | 'password-changed'
+  | 'business-created'
+  | 'business-approved'
+  | 'business-rejected'
+  | 'verification-request'
   | 'all';
 
 const main = async (): Promise<void> => {
@@ -74,6 +88,52 @@ const main = async (): Promise<void> => {
       }),
     );
     console.log(`Correo de contraseña actualizada procesado para ${to}`);
+  }
+
+  if (template === 'business-created' || template === 'all') {
+    await emailService.sendEmail(
+      buildNegocioCreadoEmail({
+        to,
+        nombre,
+        nombreComercial: 'Phapatus Calzados',
+      }),
+    );
+    console.log(`Correo de negocio creado procesado para ${to}`);
+  }
+
+  if (template === 'business-approved' || template === 'all') {
+    await emailService.sendEmail(
+      buildNegocioAprobadoEmail({
+        to,
+        nombre,
+        nombreComercial: 'Phapatus Calzados',
+      }),
+    );
+    console.log(`Correo de negocio aprobado procesado para ${to}`);
+  }
+
+  if (template === 'business-rejected' || template === 'all') {
+    await emailService.sendEmail(
+      buildNegocioRechazadoEmail({
+        to,
+        nombre,
+        nombreComercial: 'Phapatus Calzados',
+        motivo: 'Falta completar dirección válida y horarios de atención en Alberdi.',
+      }),
+    );
+    console.log(`Correo de negocio rechazado procesado para ${to}`);
+  }
+
+  if (template === 'verification-request' || template === 'all') {
+    await emailService.sendEmail(
+      buildSolicitudVerificacionEmail({
+        to,
+        nombre,
+        nombreComercial: 'Phapatus Calzados',
+        estado: 'recibida',
+      }),
+    );
+    console.log(`Correo de solicitud de verificación procesado para ${to}`);
   }
 };
 

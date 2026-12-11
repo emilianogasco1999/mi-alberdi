@@ -7,10 +7,16 @@ import type {
   SolicitarVerificacionInput,
   SolicitudVerificacionDTO,
 } from '@mi-alberdi/shared';
+import type { INotificadorVerificacion } from '@core/domain/ports/notificador-verificacion.port.js';
+import { LogNotificadorVerificacion } from '@core/infrastructure/notifications/log-notificador-verificacion.js';
+import { safeNotify } from '@core/infrastructure/notifications/safe-notify.js';
 import type { IModeracionRepository } from '../../domain/repositories/IModeracionRepository.js';
 
 export class SolicitarVerificacionUseCase {
-  constructor(private readonly moderacionRepo: IModeracionRepository) {}
+  constructor(
+    private readonly moderacionRepo: IModeracionRepository,
+    private readonly notificador: INotificadorVerificacion = new LogNotificadorVerificacion(),
+  ) {}
 
   async execute(
     input: SolicitarVerificacionInput,
@@ -43,9 +49,19 @@ export class SolicitarVerificacionUseCase {
       );
     }
 
-    return this.moderacionRepo.crearSolicitudVerificacion({
+    const solicitud = await this.moderacionRepo.crearSolicitudVerificacion({
       ...input,
       solicitanteId,
     });
+
+    await safeNotify(() =>
+      this.notificador.solicitudRecibida({
+        negocioId: solicitud.negocioId,
+        nombreComercial: solicitud.nombreNegocio,
+        solicitanteId: solicitud.solicitanteId,
+      }),
+    );
+
+    return solicitud;
   }
 }

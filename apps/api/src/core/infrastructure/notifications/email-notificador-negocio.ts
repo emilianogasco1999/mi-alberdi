@@ -20,7 +20,7 @@ export interface ContactoPropietario {
 
 export type BuscarContactoPropietario = (propietarioId: string) => Promise<ContactoPropietario | null>;
 
-const buscarContactoEnDb: BuscarContactoPropietario = async (propietarioId) => {
+export const buscarContactoEnDb: BuscarContactoPropietario = async (propietarioId) => {
   const user = await prisma.user.findUnique({
     where: { id: propietarioId },
     select: { email: true, name: true },

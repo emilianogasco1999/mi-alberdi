@@ -22,6 +22,9 @@ export const dispatchWelcomeEmail = (user: {
 
   void getEmailService()
     .sendEmail(emailPayload)
+    .then(() => {
+      console.info(`[WelcomeEmail] Correo de bienvenida enviado a ${user.email}`);
+    })
     .catch((error: unknown) => {
       console.error(
         '[WelcomeEmail] Error enviando correo de bienvenida:',
@@ -88,6 +91,11 @@ export const auth = betterAuth({
 
       void getEmailService()
         .sendEmail(emailPayload)
+        .then(() => {
+          console.info(
+            `[PasswordReset] Correo de restablecimiento enviado a ${user.email}`,
+          );
+        })
         .catch((error: unknown) => {
           console.error(
             '[PasswordReset] Error enviando correo de restablecimiento:',
@@ -109,6 +117,11 @@ export const auth = betterAuth({
 
       void getEmailService()
         .sendEmail(emailPayload)
+        .then(() => {
+          console.info(
+            `[EmailVerification] Correo de verificación enviado a ${user.email}`,
+          );
+        })
         .catch((error: unknown) => {
           console.error(
             '[EmailVerification] Error enviando correo de verificación:',
