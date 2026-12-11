@@ -42,7 +42,7 @@ describe('Integración: POST /api/admin/usuarios', () => {
     }
     await prisma.user.update({
       where: { email: vecinoEmail },
-      data: { role: 'vecino' },
+      data: { role: 'vecino', emailVerified: true },
     });
 
     const vecinoLoginRes = await request(mainApp)
@@ -68,7 +68,7 @@ describe('Integración: POST /api/admin/usuarios', () => {
     }
     await prisma.user.update({
       where: { email: comercianteEmail },
-      data: { role: 'comerciante' },
+      data: { role: 'comerciante', emailVerified: true },
     });
 
     const comercianteLoginRes = await request(mainApp)

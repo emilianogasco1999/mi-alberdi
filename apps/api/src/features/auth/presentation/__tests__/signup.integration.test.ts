@@ -61,7 +61,9 @@ describe('Integración: Registro público con Better Auth (POST /api/auth/sign-u
       .post('/api/auth/sign-up/email')
       .send({ name: 'Segunda', email, password: PASSWORD });
 
-    assert.ok(second.status === 422 || second.status === 409 || second.status === 400);
+    // With requireEmailVerification, Better Auth answers a duplicate with a generic success
+    // to avoid email enumeration; the invariant is that no second user is created.
+    assert.equal(second.status, 200);
     assert.equal(await prisma.user.count({ where: { email } }), 1);
   });
 });

@@ -32,7 +32,7 @@ describe('Integración: promoción de rol al crear el primer negocio (HU-08 / SU
   const crearUsuario = async (rol: string): Promise<void> => {
     const email = emailFor(rol);
     await auth.api.createUser({ body: { name: `Usuario ${rol}`, email, password: PASSWORD } });
-    await prisma.user.update({ where: { email }, data: { role: rol } });
+    await prisma.user.update({ where: { email }, data: { role: rol, emailVerified: true } });
     const login = await request(mainApp)
       .post('/api/auth/sign-in/email')
       .send({ email, password: PASSWORD });

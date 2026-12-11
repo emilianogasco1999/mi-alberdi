@@ -8,6 +8,7 @@ import {
   ListarMisNegociosUseCase,
   ListarRubrosUseCase,
 } from '../../application/use-cases/negocios-gestion.use-cases';
+import { mensajeGuardadoNegocio } from '../../domain/services/mensaje-guardado-negocio';
 import { NegocioApiError } from '../../domain/errors/negocio-api-error';
 import type { GuardarNegocioInput } from '../../domain/repositories/negocios-gestion.repository.interface';
 import { NegociosGestionRepositoryImpl } from '../../infrastructure/repositories/negocios-gestion.repository.impl';
@@ -47,7 +48,13 @@ export function useGuardarNegocio(options?: { onSuccess?: () => void }) {
         queryClient.invalidateQueries({ queryKey: ['admin', 'negocios-activos'] }),
         queryClient.invalidateQueries({ queryKey: ['admin', 'usuarios'] }),
       ]);
-      toast.success(id ? 'Cambios guardados' : `"${negocio.nombreComercial}" ya está publicado`);
+      toast.success(
+        mensajeGuardadoNegocio({
+          esEdicion: Boolean(id),
+          nombre: negocio.nombreComercial,
+          estado: negocio.estado,
+        }),
+      );
       if (options?.onSuccess) {
         options.onSuccess();
       } else {

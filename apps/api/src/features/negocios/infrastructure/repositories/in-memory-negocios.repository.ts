@@ -6,6 +6,7 @@ import type {
   CrearNegocioInput,
   CreateNegocioInput,
   CreateSucursalInput,
+  EstadoNegocio,
   HorarioNegocioDTO,
   NegocioDTO,
   NegocioMetodoPagoDTO,
@@ -15,7 +16,10 @@ import type {
   UpdateNegocioInput,
   UpdateSucursalInput,
 } from '@mi-alberdi/shared';
-import type { INegociosRepository } from '../../domain/repositories/INegociosRepository.js';
+import type {
+  CambioEstadoNegocio,
+  INegociosRepository,
+} from '../../domain/repositories/INegociosRepository.js';
 import {
   esUuid,
   esVerificado,
@@ -41,6 +45,7 @@ export class InMemoryNegociosRepository implements INegociosRepository {
     slug: string,
     qrCodeToken: string,
     afterCreate?: (tx: unknown) => Promise<void>,
+    estado?: EstadoNegocio,
   ): Promise<NegocioDTO> {
     return this.createSimple(
       propietarioId,
@@ -52,6 +57,7 @@ export class InMemoryNegociosRepository implements INegociosRepository {
       slug,
       qrCodeToken,
       afterCreate,
+      estado,
     );
   }
 
@@ -61,6 +67,7 @@ export class InMemoryNegociosRepository implements INegociosRepository {
     slug: string,
     qrCodeToken: string,
     afterCreate?: (tx: unknown) => Promise<void>,
+    estado: EstadoNegocio = 'pendiente',
   ): Promise<NegocioDTO> {
     const id = crypto.randomUUID();
     const now = new Date().toISOString();
@@ -109,7 +116,8 @@ export class InMemoryNegociosRepository implements INegociosRepository {
       logoUrl: input.logoUrl ?? null,
       bannerUrl: input.bannerUrl ?? null,
       qrCodeToken,
-      estado: 'activo',
+      estado,
+      motivoRechazo: null,
       verificacion: 'no_solicitada',
       verificadoEn: null,
       badgeTexto: null,
@@ -225,6 +233,7 @@ export class InMemoryNegociosRepository implements INegociosRepository {
           bannerUrl: n.bannerUrl,
           rubroPrincipalId: n.rubroPrincipalId,
           estado: n.estado,
+          motivoRechazo: n.motivoRechazo ?? null,
           verificacion: n.verificacion,
           badgeTexto: n.badgeTexto,
           planActual: n.planActual,
@@ -248,6 +257,7 @@ export class InMemoryNegociosRepository implements INegociosRepository {
   async update(
     id: string,
     input: UpdateNegocioInput | ActualizarNegocioInput,
+    cambioEstado?: CambioEstadoNegocio,
   ): Promise<NegocioDTO> {
     const current = this.negocios.get(id);
     if (!current) {
@@ -291,7 +301,11 @@ export class InMemoryNegociosRepository implements INegociosRepository {
         input.matriculaProfesional !== undefined
           ? input.matriculaProfesional
           : current.matriculaProfesional,
-      estado: input.estado ?? current.estado,
+      estado: cambioEstado?.estado ?? current.estado,
+      motivoRechazo:
+        cambioEstado?.motivoRechazo !== undefined
+          ? cambioEstado.motivoRechazo
+          : (current.motivoRechazo ?? null),
       ubicaciones,
       actualizadoEn: new Date().toISOString(),
     };

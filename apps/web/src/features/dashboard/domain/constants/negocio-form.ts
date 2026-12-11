@@ -15,6 +15,8 @@ export const TIPOS_PERFIL_FORM: Array<{ value: TipoPerfilComercial; label: strin
 
 export const ESTADO_NEGOCIO: Record<EstadoNegocio, { label: string; clases: string }> = {
   activo: { label: 'Activo', clases: 'border-success text-success' },
+  pendiente: { label: 'En revisión', clases: 'border-rubro-comercios text-rubro-comercios' },
+  rechazado: { label: 'Rechazado', clases: 'border-rubro-gastronomia text-rubro-gastronomia' },
   pausado: { label: 'Pausado', clases: 'border-rubro-comercios text-rubro-comercios' },
   borrador: { label: 'Borrador', clases: 'border-outline text-ink-soft' },
   suspendido: { label: 'Suspendido', clases: 'border-rubro-gastronomia text-rubro-gastronomia' },

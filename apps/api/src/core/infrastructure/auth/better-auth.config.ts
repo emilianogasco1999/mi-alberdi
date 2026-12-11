@@ -4,6 +4,42 @@ import { admin } from 'better-auth/plugins';
 import { prisma } from '../database/prisma.service.js';
 import { getEmailService } from '../email/email.provider.js';
 import { buildVerificationEmail } from '../email/verification-email.template.js';
+import { buildWelcomeEmail } from '../email/welcome-email.template.js';
+
+const getAppExploreUrl = (): string =>
+  process.env.CORS_ORIGIN || 'http://localhost:3000';
+
+export const dispatchWelcomeEmail = (user: {
+  email: string;
+  name?: string | null;
+}): void => {
+  const emailPayload = buildWelcomeEmail({
+    to: user.email,
+    nombre: user.name,
+    exploreUrl: getAppExploreUrl(),
+  });
+
+  void getEmailService()
+    .sendEmail(emailPayload)
+    .catch((error: unknown) => {
+      console.error(
+        '[WelcomeEmail] Error enviando correo de bienvenida:',
+        error,
+      );
+    });
+};
+
+export const handleUserCreatedWelcomeEmail = async (user: {
+  email: string;
+  name?: string | null;
+  emailVerified?: boolean;
+}): Promise<void> => {
+  // Usuarios creados ya verificados (OAuth como Google o alta por admin)
+  // no pasan por afterEmailVerification, por eso reciben la bienvenida aquí.
+  if (user.emailVerified) {
+    dispatchWelcomeEmail(user);
+  }
+};
 
 export const auth = betterAuth({
   baseURL: process.env.BETTER_AUTH_URL || `http://localhost:${process.env.PORT_API || 4000}`,
@@ -60,6 +96,18 @@ export const auth = betterAuth({
             error,
           );
         });
+    },
+    afterEmailVerification: async (user) => {
+      dispatchWelcomeEmail(user);
+    },
+  },
+  databaseHooks: {
+    user: {
+      create: {
+        after: async (user) => {
+          await handleUserCreatedWelcomeEmail(user);
+        },
+      },
     },
   },
 });
