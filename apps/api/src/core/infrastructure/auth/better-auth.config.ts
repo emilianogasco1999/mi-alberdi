@@ -102,6 +102,9 @@ export const auth = betterAuth({
 
       void getEmailService()
         .sendEmail(emailPayload)
+        .then(() => {
+          console.info(`[EmailVerification] Correo de verificación enviado a ${user.email}`);
+        })
         .catch((error: unknown) => {
           console.error('[EmailVerification] Error enviando correo de verificación:', error);
         });

@@ -17,15 +17,21 @@ import { GetNegociosEnRevisionUseCase } from '../../application/use-cases/get-ne
 import { ResolverRevisionNegocioUseCase } from '../../application/use-cases/resolver-revision-negocio.use-case.js';
 import { MarcarFeedbackLeidoUseCase } from '../../application/use-cases/marcar-feedback-leido.use-case.js';
 import { EmailNotificadorNegocio } from '@core/infrastructure/notifications/email-notificador-negocio.js';
+import { EmailNotificadorVerificacion } from '@core/infrastructure/notifications/email-notificador-verificacion.js';
 
 export class ModeracionController {
   private readonly repository = new ModeracionRepositoryImpl();
+  private readonly notificadorVerificacion = new EmailNotificadorVerificacion();
 
   private readonly solicitarVerificacionUseCase = new SolicitarVerificacionUseCase(
     this.repository,
+    this.notificadorVerificacion,
   );
   private readonly resolverSolicitudVerificacionUseCase =
-    new ResolverSolicitudVerificacionUseCase(this.repository);
+    new ResolverSolicitudVerificacionUseCase(
+      this.repository,
+      this.notificadorVerificacion,
+    );
   private readonly getSolicitudesVerificacionUseCase =
     new GetSolicitudesVerificacionUseCase(this.repository);
   private readonly getMisSolicitudesVerificacionUseCase =

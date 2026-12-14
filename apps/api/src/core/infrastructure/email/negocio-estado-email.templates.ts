@@ -1,80 +1,122 @@
 import type { SendEmailPayload } from '../../domain/ports/email.service.port.js';
-import { escapeHtml } from './escape-html.js';
+import { renderBaseEmailLayout } from './base-email.layout.js';
 
 export interface NegocioEmailParams {
   to: string;
   nombre?: string | null;
   nombreComercial: string;
-}
-
-interface Contenido {
-  subject: string;
-  titulo: string;
-  /** Plain-text paragraphs; they are escaped when rendered into HTML. */
-  parrafos: string[];
+  actionUrl?: string;
 }
 
 const saludo = (nombre?: string | null): string => nombre?.trim() || 'vecino/a';
 
-const render = (params: NegocioEmailParams, contenido: Contenido): SendEmailPayload => {
-  const text = [`Hola ${saludo(params.nombre)},`, '', ...contenido.parrafos.flatMap((p) => [p, '']), 'Equipo de Mi Alberdi']
-    .join('\n')
-    .trim();
+const getAppBaseUrl = (): string =>
+  process.env.CORS_ORIGIN || 'http://localhost:3000';
 
-  const parrafosHtml = contenido.parrafos
-    .map((p) => `<p style="margin:0 0 16px;font-size:15px;line-height:1.6;">${escapeHtml(p)}</p>`)
-    .join('\n          ');
+export const buildNegocioCreadoEmail = (
+  params: NegocioEmailParams,
+): SendEmailPayload => {
+  const displayName = saludo(params.nombre);
+  const actionUrl = params.actionUrl?.trim() || `${getAppBaseUrl()}/dashboard`;
 
-  const html = `
-<!DOCTYPE html>
-<html lang="es">
-  <body style="margin:0;padding:24px;background-color:#f4f4f5;font-family:Arial,Helvetica,sans-serif;color:#18181b;">
-    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;margin:0 auto;background:#ffffff;border-radius:12px;padding:32px;border:1px solid #e4e4e7;">
-      <tr>
-        <td>
-          <h1 style="margin:0 0 16px;font-size:22px;color:#0f172a;">${escapeHtml(contenido.titulo)}</h1>
-          <p style="margin:0 0 16px;font-size:15px;line-height:1.6;">Hola <strong>${escapeHtml(saludo(params.nombre))}</strong>,</p>
-          ${parrafosHtml}
-          <hr style="border:none;border-top:1px solid #e4e4e7;margin:24px 0;" />
-          <p style="margin:0;font-size:12px;color:#71717a;">Equipo de Mi Alberdi</p>
-        </td>
-      </tr>
-    </table>
-  </body>
-</html>`.trim();
+  const subject = '¡Felicitaciones, creaste tu negocio en Mi Alberdi!';
+  const text = [
+    `Hola ${displayName},`,
+    '',
+    `Recibimos el alta de "${params.nombreComercial}".`,
+    'Queda en revisión: nuestro equipo lo está revisando y te avisaremos por email apenas sea aprobado (demora estimada: 24 a 48 hs hábiles).',
+    '',
+    `Ver mis negocios: ${actionUrl}`,
+  ].join('\n');
 
-  return { to: params.to, subject: contenido.subject, text, html };
+  const html = renderBaseEmailLayout({
+    category: 'Negocio',
+    previewText: `Recibimos el alta de "${params.nombreComercial}". Está en revisión.`,
+    title: '¡Felicitaciones, creaste tu negocio!',
+    paragraphs: [
+      `Hola ${displayName}, recibimos el alta de "${params.nombreComercial}". Nuestro equipo lo está revisando y te avisaremos por email apenas sea aprobado.`,
+    ],
+    highlightText:
+      'Estado actual: En revisión (demora estimada: 24 a 48 hs hábiles).',
+    cta: {
+      label: 'Ver mis negocios',
+      url: actionUrl,
+    },
+    fallbackUrl: actionUrl,
+  });
+
+  return { to: params.to, subject, text, html };
 };
 
-export const buildNegocioCreadoEmail = (params: NegocioEmailParams): SendEmailPayload =>
-  render(params, {
-    subject: '¡Felicitaciones, creaste tu negocio en Mi Alberdi!',
-    titulo: '¡Felicitaciones por crear tu negocio!',
-    parrafos: [
-      `Tu negocio "${params.nombreComercial}" se creó correctamente.`,
-      'Queda en revisión: nuestro equipo lo va a revisar antes de publicarlo. Te avisaremos por este medio cuando esté aprobado.',
-      'Mientras tanto podés ver su estado desde tu panel.',
+export const buildNegocioAprobadoEmail = (
+  params: NegocioEmailParams,
+): SendEmailPayload => {
+  const displayName = saludo(params.nombre);
+  const actionUrl = params.actionUrl?.trim() || getAppBaseUrl();
+
+  const subject = 'Tu negocio fue aprobado — Mi Alberdi';
+  const text = [
+    `Hola ${displayName},`,
+    '',
+    `Buenas noticias: "${params.nombreComercial}" fue aprobado y ya es visible para todos los vecinos de Alberdi.`,
+    '',
+    `Ver mi ficha pública: ${actionUrl}`,
+  ].join('\n');
+
+  const html = renderBaseEmailLayout({
+    category: 'Negocio',
+    previewText: `Buenas noticias: "${params.nombreComercial}" ya está publicado en Mi Alberdi.`,
+    title: '¡Tu negocio ya está publicado!',
+    paragraphs: [
+      `Hola ${displayName}, buenas noticias: "${params.nombreComercial}" fue aprobado y ya es visible para todos los vecinos de Alberdi.`,
     ],
+    cta: {
+      label: 'Ver mi ficha pública',
+      url: actionUrl,
+    },
+    fallbackUrl: actionUrl,
   });
 
-export const buildNegocioAprobadoEmail = (params: NegocioEmailParams): SendEmailPayload =>
-  render(params, {
-    subject: 'Tu negocio fue aprobado — Mi Alberdi',
-    titulo: '¡Tu negocio ya está publicado!',
-    parrafos: [
-      `Tu negocio "${params.nombreComercial}" fue aprobado y ya aparece en las búsquedas y en su ficha pública.`,
-    ],
-  });
+  return { to: params.to, subject, text, html };
+};
 
 export const buildNegocioRechazadoEmail = (
-  params: NegocioEmailParams & { motivo: string },
-): SendEmailPayload =>
-  render(params, {
-    subject: 'Tu negocio fue rechazado — Mi Alberdi',
-    titulo: 'Tu negocio no fue aprobado',
-    parrafos: [
-      `Revisamos tu negocio "${params.nombreComercial}" y no pudimos aprobarlo.`,
-      `Motivo: ${params.motivo}`,
-      'Podés corregir los datos desde tu panel: al guardar los cambios vuelve a quedar en revisión.',
-    ],
+  params: NegocioEmailParams & {
+    motivo: string;
+    tipo?: 'rechazado' | 'cancelado';
+  },
+): SendEmailPayload => {
+  const displayName = saludo(params.nombre);
+  const actionUrl = params.actionUrl?.trim() || `${getAppBaseUrl()}/dashboard`;
+  const esCancelado = params.tipo === 'cancelado';
+
+  const subject = esCancelado
+    ? 'Tu negocio fue cancelado — Mi Alberdi'
+    : 'Tu negocio fue rechazado — Mi Alberdi';
+  const bodyParagraph = esCancelado
+    ? `Hola ${displayName}, el alta de "${params.nombreComercial}" fue cancelada. Podés revisar los datos y volver a enviarlo cuando quieras.`
+    : `Hola ${displayName}, no pudimos aprobar el alta de "${params.nombreComercial}" en este momento. Podés corregir los datos y volver a enviarlo.`;
+
+  const text = [
+    bodyParagraph,
+    '',
+    `Motivo: ${params.motivo}`,
+    '',
+    `Editar mi negocio: ${actionUrl}`,
+  ].join('\n');
+
+  const html = renderBaseEmailLayout({
+    category: 'Negocio',
+    previewText: `Actualización sobre "${params.nombreComercial}" en Mi Alberdi.`,
+    title: 'Actualización sobre tu negocio',
+    paragraphs: [bodyParagraph],
+    highlightText: `Motivo: ${params.motivo}`,
+    cta: {
+      label: 'Editar mi negocio',
+      url: actionUrl,
+    },
+    fallbackUrl: actionUrl,
   });
+
+  return { to: params.to, subject, text, html };
+};
