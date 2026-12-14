@@ -54,17 +54,22 @@ describe('Integración HU-12 (S5): emails de estado del negocio', () => {
     await prisma.user.deleteMany({ where: { email: { in: ROLES.map(emailFor) } } });
   });
 
-  it('al crear un negocio el dueño recibe el email de felicitaciones indicando que queda en revisión', async () => {
+  it('al crear un negocio el dueño recibe el email de felicitaciones y los admins reciben aviso', async () => {
     const nombre = `Panaderia <Mail> ${RUN_ID}`;
     await crearNegocio('comerciante', nombre);
 
-    assert.equal(emails.sentEmails.length, 1);
-    const [mail] = emails.sentEmails;
-    assert.equal(mail.to, emailFor('comerciante'));
+    const duenoMails = emails.sentEmails.filter((m) => m.to === emailFor('comerciante'));
+    assert.equal(duenoMails.length, 1);
+    const [mail] = duenoMails;
     assert.match(mail.subject, /creaste tu negocio/i);
     assert.match(mail.text, new RegExp(`Panaderia <Mail> ${RUN_ID}`));
     assert.match(mail.text, /revisión/i);
     assert.match(mail.html, /Panaderia &lt;Mail&gt;/, 'el nombre se escapa en el HTML');
+
+    const adminMails = emails.sentEmails.filter((m) => m.to === emailFor('admin'));
+    assert.equal(adminMails.length, 1);
+    assert.match(adminMails[0].subject, /Nuevo negocio pendiente de revisión/i);
+    assert.match(adminMails[0].html, /\/admin/);
   });
 
   it('un negocio creado por admin queda activo y no envía email de revisión', async () => {

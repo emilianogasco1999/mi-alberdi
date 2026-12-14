@@ -52,6 +52,7 @@ const envSchema = z.object({
   EMAIL_VERIFICATION_CALLBACK_URL: z
     .string()
     .default('http://localhost:3000/verificar-email'),
+  ADMIN_ALERT_EMAILS: z.string().default(''),
 });
 
 
