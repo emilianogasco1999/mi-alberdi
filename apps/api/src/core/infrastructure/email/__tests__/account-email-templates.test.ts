@@ -4,10 +4,7 @@ import { buildVerificationEmail } from '../verification-email.template.js';
 import { buildWelcomeEmail } from '../welcome-email.template.js';
 import { InMemoryEmailService } from '../in-memory-email.service.js';
 import { resetEmailService, setEmailService } from '../email.provider.js';
-import {
-  dispatchWelcomeEmail,
-  handleUserCreatedAlerts,
-} from '../../auth/better-auth.config.js';
+import { dispatchWelcomeEmail, handleUserCreatedAlerts } from '../../auth/better-auth.config.js';
 
 describe('Templates de Cuenta: Verificación y Bienvenida (SUB-BE-11.2)', () => {
   const emailService = new InMemoryEmailService();
@@ -87,9 +84,7 @@ describe('Templates de Cuenta: Verificación y Bienvenida (SUB-BE-11.2)', () => 
     });
 
     await new Promise((resolve) => setTimeout(resolve, 10));
-    const userMails = emailService.sentEmails.filter(
-      (m) => m.to === 'pendiente@mialberdi.com',
-    );
+    const userMails = emailService.sentEmails.filter((m) => m.to === 'pendiente@mialberdi.com');
     assert.equal(userMails.length, 0);
   });
 
@@ -101,9 +96,7 @@ describe('Templates de Cuenta: Verificación y Bienvenida (SUB-BE-11.2)', () => 
     });
 
     await new Promise((resolve) => setTimeout(resolve, 10));
-    const userMails = emailService.sentEmails.filter(
-      (m) => m.to === 'google@mialberdi.com',
-    );
+    const userMails = emailService.sentEmails.filter((m) => m.to === 'google@mialberdi.com');
     assert.equal(userMails.length, 1);
     assert.match(userMails[0].subject, /Bienvenido a Mi Alberdi/);
   });

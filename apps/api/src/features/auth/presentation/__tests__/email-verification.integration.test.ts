@@ -4,10 +4,7 @@ import request from 'supertest';
 import { createApp } from '../../../../app.js';
 import { prisma } from '@core/infrastructure/database/prisma.service.js';
 import { InMemoryEmailService } from '@core/infrastructure/email/in-memory-email.service.js';
-import {
-  resetEmailService,
-  setEmailService,
-} from '@core/infrastructure/email/email.provider.js';
+import { resetEmailService, setEmailService } from '@core/infrastructure/email/email.provider.js';
 import { BetterAuthService } from '../../../usuarios/infrastructure/adapters/better-auth-auth.service.js';
 
 const RUN_ID = Date.now();
@@ -74,9 +71,7 @@ describe('Integración: Verificación de Email con Better Auth (SUB-BE-17.1)', (
     assert.equal(blockedLogin.status, 403);
 
     // 4. Verificación mediante link/token (autoSignInAfterVerification activo)
-    const verifyRes = await request(app)
-      .get('/api/auth/verify-email')
-      .query({ token });
+    const verifyRes = await request(app).get('/api/auth/verify-email').query({ token });
     assert.equal(verifyRes.status, 200);
 
     // Se envió el correo de bienvenida al completar la verificación
@@ -87,9 +82,7 @@ describe('Integración: Verificación de Email con Better Auth (SUB-BE-17.1)', (
 
     // 5. Reusing the token grants nothing: Better Auth tokens are stateless JWTs, so an
     // already-verified account answers 200 with user null and opens no new session.
-    const reuseRes = await request(app)
-      .get('/api/auth/verify-email')
-      .query({ token });
+    const reuseRes = await request(app).get('/api/auth/verify-email').query({ token });
     assert.equal(reuseRes.body.user, null);
     assert.equal(reuseRes.headers['set-cookie'], undefined);
 
@@ -111,9 +104,7 @@ describe('Integración: Verificación de Email con Better Auth (SUB-BE-17.1)', (
     assert.equal(signUpRes.status, 200);
     assert.equal(emailService.sentEmails.length, 1);
 
-    const resendRes = await request(app)
-      .post('/api/auth/send-verification-email')
-      .send({ email });
+    const resendRes = await request(app).post('/api/auth/send-verification-email').send({ email });
     assert.equal(resendRes.status, 200);
     assert.equal(emailService.sentEmails.length, 2);
   });
