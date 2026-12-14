@@ -30,4 +30,9 @@ describe('resolvePostLoginRoute', () => {
     assert.equal(resolvePostLoginRoute('comerciante', '//evil.com'), '/dashboard');
     assert.equal(resolvePostLoginRoute('admin', null), '/dashboard');
   });
+
+  it('moderador aterriza en su panel de moderación (HU-12)', () => {
+    assert.equal(resolvePostLoginRoute('moderador', null), '/dashboard');
+    assert.equal(resolvePostLoginRoute('moderador', '//evil.com'), '/dashboard');
+  });
 });

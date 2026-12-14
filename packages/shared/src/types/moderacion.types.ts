@@ -1,6 +1,8 @@
 import type {
   EstadoModeracion,
+  EstadoNegocio,
   EstadoVerificacion,
+  TipoPerfilComercial,
 } from '../constants/domain.js';
 
 export interface SolicitudVerificacionDTO {
@@ -17,6 +19,33 @@ export interface SolicitudVerificacionDTO {
   resueltoEn: string | null;
   creadoEn: string;
   actualizadoEn: string;
+}
+
+/** Row of `GET /api/moderacion/negocios` (businesses awaiting review, HU-12). */
+export interface NegocioEnRevisionDTO {
+  id: string;
+  slug: string;
+  nombreComercial: string;
+  tipoPerfil: TipoPerfilComercial;
+  rubroNombre: string;
+  descripcion: string | null;
+  whatsappPrincipal: string;
+  direccionPrincipal: string | null;
+  logoUrl: string | null;
+  propietarioNombre: string;
+  propietarioEmail: string;
+  estado: EstadoNegocio;
+  motivoRechazo: string | null;
+  creadoEn: string;
+}
+
+/** Result of `PATCH /api/moderacion/negocios/:negocioId/resolver`. */
+export interface NegocioRevisadoDTO {
+  id: string;
+  estado: EstadoNegocio;
+  motivoRechazo: string | null;
+  revisadoPorId: string;
+  revisadoEn: string;
 }
 
 export interface ReporteModeracionDTO {

@@ -107,6 +107,8 @@ export interface NegocioResumenDTO {
   rubroNombre?: string;
   rubroIcono?: string;
   estado: EstadoNegocio;
+  /** Reason given by the reviewer when `estado` is `rechazado` (HU-12). Owner-only. */
+  motivoRechazo?: string | null;
   verificacion: EstadoVerificacion;
   badgeTexto: string | null;
   planActual: CodigoPlan;
@@ -146,6 +148,8 @@ export interface NegocioDTO {
 
   // Estado y verificación
   estado: EstadoNegocio;
+  /** Reason given by the reviewer when `estado` is `rechazado` (HU-12). Owner-only. */
+  motivoRechazo?: string | null;
   verificacion: EstadoVerificacion;
   verificadoEn: string | null;
   badgeTexto: string | null;

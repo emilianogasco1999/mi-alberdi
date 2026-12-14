@@ -3,6 +3,9 @@ import type {
   CrearReporteInput,
   FeedbackPlataformaDTO,
   ListadoPaginadoDTO,
+  NegocioEnRevisionDTO,
+  NegocioRevisadoDTO,
+  EstadoNegocio,
   QueryListadosModeracionInput,
   ReporteModeracionDTO,
   ResolverReporteInput,
@@ -18,11 +21,35 @@ export interface NegocioMetadata {
   verificacion: string;
 }
 
+export interface NegocioRevisionMetadata {
+  id: string;
+  nombreComercial: string;
+  propietarioId: string;
+  estado: EstadoNegocio;
+}
+
+export interface ResolucionRevisionNegocio {
+  estado: 'activo' | 'rechazado';
+  motivoRechazo: string | null;
+}
+
 export interface IModeracionRepository {
   // Objetos para validar existencia y pertenencia
   findNegocioById(id: string): Promise<NegocioMetadata | null>;
   findPublicacionById(id: string): Promise<{ id: string; titulo: string } | null>;
   findOpinionById(id: string): Promise<{ id: string; negocioId: string } | null>;
+
+  // Revisión de negocios nuevos (HU-12)
+  findNegocioParaRevision(id: string): Promise<NegocioRevisionMetadata | null>;
+  /** Resolves only while the business is still `pendiente`; returns null when it no longer is. */
+  resolverRevisionNegocio(
+    id: string,
+    data: ResolucionRevisionNegocio,
+    revisadoPorId: string,
+  ): Promise<NegocioRevisadoDTO | null>;
+  getNegociosEnRevision(
+    query: QueryListadosModeracionInput & { estado: 'pendiente' | 'rechazado' },
+  ): Promise<ListadoPaginadoDTO<NegocioEnRevisionDTO>>;
 
   // Solicitudes de verificación
   findPendingVerificacionByNegocio(

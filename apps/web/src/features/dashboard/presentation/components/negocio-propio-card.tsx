@@ -65,6 +65,21 @@ export function NegocioPropioCard({ negocio }: NegocioPropioCardProps) {
             )}
           </div>
 
+          {negocio.estado === 'pendiente' && (
+            <p className="text-xs text-ink-soft">
+              Tu negocio se publicará cuando un moderador lo apruebe.
+            </p>
+          )}
+          {negocio.estado === 'rechazado' && (
+            <div role="note" className="space-y-1 rounded-input bg-surface-faint px-3 py-2 text-xs">
+              <p className="font-semibold text-ink">Motivo del rechazo</p>
+              <p className="break-words text-ink-soft">
+                {negocio.motivoRechazo || 'No se indicó un motivo.'}
+              </p>
+              <p className="text-muted">Si lo editás, vuelve a revisión.</p>
+            </div>
+          )}
+
           <div className="flex gap-2">
             <Button asChild size="sm" className="flex-1">
               <Link href={`/dashboard/negocios/${negocio.id}/editar`}>

@@ -52,7 +52,9 @@ enum TipoPerfilComercial {
 
 enum EstadoNegocio {
   borrador
+  pendiente // HU-12: awaiting review, not public
   activo
+  rechazado // HU-12: rejected with a reason, not public
   pausado
   suspendido
 
@@ -165,7 +167,8 @@ model User {
 
   sessions                Session[]
   accounts                Account[]
-  negocios                Negocio[]
+  negocios                Negocio[]               @relation("PropietarioNegocio")
+  negociosRevisados       Negocio[]               @relation("RevisorNegocio")
   auditoriasAcceso        AuditoriaAcceso[]
   pagosMembresia          PagoMembresia[]
   opiniones               Opinion[]
@@ -180,16 +183,16 @@ model User {
 }
 
 model Session {
-  id             String    @id
-  expiresAt      DateTime  @map("expires_at") @db.Timestamptz(6)
-  token          String    @unique
-  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
-  ipAddress      String?   @map("ip_address") @db.VarChar(64)
-  userAgent      String?   @map("user_agent")
-  userId         String    @map("user_id")
-  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  impersonatedBy String?   @map("impersonated_by")
+  id             String   @id
+  expiresAt      DateTime @map("expires_at") @db.Timestamptz(6)
+  token          String   @unique
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  ipAddress      String?  @map("ip_address") @db.VarChar(64)
+  userAgent      String?  @map("user_agent")
+  userId         String   @map("user_id")
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  impersonatedBy String?  @map("impersonated_by")
 
   @@index([userId])
   @@map("session")
@@ -318,17 +321,17 @@ model PagoMembresia {
 }
 
 model CodigoPromocional {
-  id           String     @id @default(uuid()) @db.Uuid
-  codigo       String     @unique @db.VarChar(40)
-  descripcion  String?
-  planOtorgado CodigoPlan @map("plan_otorgado")
-  diasVigencia Int        @default(30) @map("dias_vigencia")
-  usosMaximos  Int        @default(1) @map("usos_maximos")
-  usosActuales Int        @default(0) @map("usos_actuales")
-  validoHasta  DateTime?  @map("valido_hasta") @db.Timestamptz(6)
-  activo       Boolean    @default(true)
-  creadoEn     DateTime   @default(now()) @map("creado_en") @db.Timestamptz(6)
-  actualizadoEn DateTime  @updatedAt @map("actualizado_en") @db.Timestamptz(6)
+  id            String     @id @default(uuid()) @db.Uuid
+  codigo        String     @unique @db.VarChar(40)
+  descripcion   String?
+  planOtorgado  CodigoPlan @map("plan_otorgado")
+  diasVigencia  Int        @default(30) @map("dias_vigencia")
+  usosMaximos   Int        @default(1) @map("usos_maximos")
+  usosActuales  Int        @default(0) @map("usos_actuales")
+  validoHasta   DateTime?  @map("valido_hasta") @db.Timestamptz(6)
+  activo        Boolean    @default(true)
+  creadoEn      DateTime   @default(now()) @map("creado_en") @db.Timestamptz(6)
+  actualizadoEn DateTime   @updatedAt @map("actualizado_en") @db.Timestamptz(6)
 
   plan       PlanCatalogo @relation(fields: [planOtorgado], references: [codigo])
   membresias Membresia[]
@@ -411,10 +414,15 @@ model Negocio {
   qrCodeToken          String              @unique @map("qr_code_token") @db.VarChar(40)
 
   // Estado y Verificación
-  estado       EstadoNegocio      @default(activo)
+  estado       EstadoNegocio      @default(pendiente)
   verificacion EstadoVerificacion @default(no_solicitada)
   verificadoEn DateTime?          @map("verificado_en") @db.Timestamptz(6)
   badgeTexto   String?            @map("badge_texto") @db.VarChar(40)
+
+  // Revisión de publicación (HU-12)
+  motivoRechazo String?   @map("motivo_rechazo")
+  revisadoPorId String?   @map("revisado_por")
+  revisadoEn    DateTime? @map("revisado_en") @db.Timestamptz(6)
 
   // Plan y Entitlements Materializados
   planActual         CodigoPlan @default(gratis) @map("plan_actual")
@@ -451,7 +459,8 @@ model Negocio {
   creadoEn              DateTime                 @default(now()) @map("creado_en") @db.Timestamptz(6)
   actualizadoEn         DateTime                 @updatedAt @map("actualizado_en") @db.Timestamptz(6)
 
-  propietario             User                    @relation(fields: [propietarioId], references: [id], onDelete: Cascade)
+  propietario             User                    @relation("PropietarioNegocio", fields: [propietarioId], references: [id], onDelete: Cascade)
+  revisadoPor             User?                   @relation("RevisorNegocio", fields: [revisadoPorId], references: [id])
   rubroPrincipal          RubroGrupo              @relation(fields: [rubroPrincipalId], references: [id])
   plan                    PlanCatalogo            @relation(fields: [planActual], references: [codigo])
   ubicaciones             UbicacionNegocio[]
@@ -470,6 +479,7 @@ model Negocio {
   @@index([tipoPerfil, estado])
   @@index([estado, prioridadPlan, ratingPromedio], map: "idx_negocios_ranking")
   @@index([rubroPrincipalId, estado])
+  @@index([estado, creadoEn])
   @@map("negocios")
 }
 
@@ -559,10 +569,10 @@ model Publicacion {
   reportesAcumulados Int                      @default(0) @map("reportes_acumulados")
   searchVector       Unsupported("tsvector")? @map("search_vector")
   creadoEn           DateTime                 @default(now()) @map("creado_en") @db.Timestamptz(6)
-  actualizadoEn      DateTime          @updatedAt @map("actualizado_en") @db.Timestamptz(6)
+  actualizadoEn      DateTime                 @updatedAt @map("actualizado_en") @db.Timestamptz(6)
 
-  negocio            Negocio              @relation(fields: [negocioId], references: [id], onDelete: Cascade)
-  categoria          Categoria            @relation(fields: [categoriaId], references: [id])
+  negocio            Negocio             @relation(fields: [negocioId], references: [id], onDelete: Cascade)
+  categoria          Categoria           @relation(fields: [categoriaId], references: [id])
   imagenes           ImagenPublicacion[]
   reelsHistorias     ReelHistoria[]
   opiniones          Opinion[]
@@ -738,10 +748,9 @@ model ConfiguracionSistema {
   modoMantenimiento              Boolean  @default(false) @map("modo_mantenimiento")
   mensajeMantenimiento           String?  @map("mensaje_mantenimiento")
   usuariosExcluidosMantenimiento String[] @default([]) @map("usuarios_excluidos_mantenimiento")
-  semillaRotacionRanking        Int      @default(1) @map("semilla_rotacion_ranking")
-  versionMinimaPwa              String?  @map("version_minima_pwa") @db.VarChar(20)
-  actualizadoEn                 DateTime @updatedAt @map("actualizado_en") @db.Timestamptz(6)
+  semillaRotacionRanking         Int      @default(1) @map("semilla_rotacion_ranking")
+  versionMinimaPwa               String?  @map("version_minima_pwa") @db.VarChar(20)
+  actualizadoEn                  DateTime @updatedAt @map("actualizado_en") @db.Timestamptz(6)
 
   @@map("configuracion_sistema")
 }
-

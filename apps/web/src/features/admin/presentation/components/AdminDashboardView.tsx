@@ -7,6 +7,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ArrowLeft,
   Briefcase,
+  ClipboardCheck,
   ChevronDown,
   LayoutGrid,
   Loader2,
@@ -40,6 +41,12 @@ import { ScrollableList } from '@/components/ui/scrollable-list';
 import { FormSkeleton, ListRowSkeleton } from '@/components/ui/skeleton';
 import { useLogoutMutation } from '@/features/auth/presentation/mutations/useLogoutMutation';
 import { useUsuariosAdmin } from '../hooks/useUsuariosAdmin';
+import {
+  getAllowedTabs,
+  resolveActiveTab,
+  type AdminTab,
+  type RolPanelModeracion,
+} from '../../domain/services/admin-tabs';
 import { cn } from '@/lib/utils';
 
 const MisNegocios = dynamic(
@@ -64,7 +71,12 @@ const CrearComercianteForm = dynamic(
   { loading: () => <FormSkeleton label="Cargando formulario de usuario" /> },
 );
 
-export type AdminTab = 'pendientes' | 'activos' | 'usuarios' | 'reportes' | 'mis-negocios';
+const NegociosRevisionTab = dynamic(
+  () => import('./NegociosRevisionTab').then((mod) => mod.NegociosRevisionTab),
+  { loading: () => <ListRowSkeleton count={5} label="Cargando negocios por revisar" /> },
+);
+
+export type { AdminTab } from '../../domain/services/admin-tabs';
 
 const LIMITE_POR_PAGINA = 10;
 
@@ -81,26 +93,26 @@ interface NegocioActivoAdminItem {
   creadoEn: string;
 }
 
-const SIDEBAR_ITEMS: ReadonlyArray<{
-  id: AdminTab;
-  label: string;
-  icon: React.ComponentType<{ className?: string }>;
-}> = [
-  { id: 'pendientes', label: 'Negocios pendientes', icon: Briefcase },
-  { id: 'activos', label: 'Negocios activos', icon: LayoutGrid },
-  { id: 'usuarios', label: 'Usuarios', icon: Star },
-  { id: 'reportes', label: 'Reportes', icon: ShieldCheck },
-  { id: 'mis-negocios', label: 'Mis negocios', icon: Store },
-];
+const SIDEBAR_ITEMS: Readonly<
+  Record<AdminTab, { label: string; icon: React.ComponentType<{ className?: string }> }>
+> = {
+  revision: { label: 'Negocios por revisar', icon: ClipboardCheck },
+  pendientes: { label: 'Verificaciones pendientes', icon: Briefcase },
+  activos: { label: 'Negocios activos', icon: LayoutGrid },
+  usuarios: { label: 'Usuarios', icon: Star },
+  reportes: { label: 'Reportes', icon: ShieldCheck },
+  'mis-negocios': { label: 'Mis negocios', icon: Store },
+};
 
 interface AdminDashboardViewProps {
   nombre?: string;
   initialTab?: AdminTab;
+  rol: RolPanelModeracion;
 }
 
-export function AdminDashboardView({ nombre, initialTab = 'pendientes' }: AdminDashboardViewProps) {
+export function AdminDashboardView({ nombre, initialTab, rol }: AdminDashboardViewProps) {
   const queryClient = useQueryClient();
-  const [activeTab, setActiveTab] = useState<AdminTab>(initialTab);
+  const [activeTab, setActiveTab] = useState<AdminTab>(() => resolveActiveTab(initialTab, rol));
   const [busqueda, setBusqueda] = useState('');
   const [rubro, setRubro] = useState('Todos los rubros');
   const [paginaPendientes, setPaginaPendientes] = useState(1);
@@ -242,7 +254,7 @@ export function AdminDashboardView({ nombre, initialTab = 'pendientes' }: AdminD
         <header className="space-y-2 text-center">
           <p className="text-xs font-semibold text-primary">Panel de moderación</p>
           <h1 className="font-display text-4xl font-bold tracking-tight text-ink sm:text-5xl">
-            Hola, {nombre || 'Admin'}
+            Hola, {nombre || (rol === 'admin' ? 'Admin' : 'Moderador')}
           </h1>
           <p className="mx-auto max-w-xl text-sm text-muted sm:text-base">
             Revisá altas de negocios, gestioná usuarios y mantené la guía al día.
@@ -253,7 +265,8 @@ export function AdminDashboardView({ nombre, initialTab = 'pendientes' }: AdminD
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-[220px_1fr] lg:items-start">
           <aside className="flex flex-col">
             <nav aria-label="Secciones del panel de administración" className="space-y-1">
-              {SIDEBAR_ITEMS.map(({ id, label, icon: Icon }) => {
+              {getAllowedTabs(rol).map((id) => {
+                const { label, icon: Icon } = SIDEBAR_ITEMS[id];
                 const isActive = activeTab === id;
                 return (
                   <button
@@ -295,10 +308,12 @@ export function AdminDashboardView({ nombre, initialTab = 'pendientes' }: AdminD
           </aside>
 
           <section className="min-w-0">
+            {activeTab === 'revision' && <NegociosRevisionTab />}
+
             {activeTab === 'pendientes' && (
               <div className="space-y-4">
                 <h2 className="text-sm font-semibold text-ink">
-                  Negocios pendientes de aprobación (
+                  Verificaciones pendientes de aprobación (
                   {pendientesPaginacion?.total ?? pendientesFiltrados.length})
                 </h2>
 

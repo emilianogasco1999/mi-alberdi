@@ -8,6 +8,7 @@ import type {
   CrearNegocioInput,
   CreateNegocioInput,
   CreateSucursalInput,
+  EstadoNegocio,
   HorarioNegocioDTO,
   NegocioDTO,
   NegocioMetodoPagoDTO,
@@ -17,7 +18,10 @@ import type {
   UpdateNegocioInput,
   UpdateSucursalInput,
 } from '@mi-alberdi/shared';
-import type { INegociosRepository } from '../../domain/repositories/INegociosRepository.js';
+import type {
+  CambioEstadoNegocio,
+  INegociosRepository,
+} from '../../domain/repositories/INegociosRepository.js';
 import {
   esUuid,
   esVerificado,
@@ -49,6 +53,7 @@ export class NegociosRepositoryImpl implements INegociosRepository {
     slug: string,
     qrCodeToken: string,
     afterCreate?: (tx: unknown) => Promise<void>,
+    estado: EstadoNegocio = 'pendiente',
   ): Promise<NegocioDTO> {
     return prisma.$transaction(async (tx) => {
       const { negocio: n, ubicacionPrincipal: u, horarios, metodosPagoIds } = input;
@@ -66,6 +71,7 @@ export class NegociosRepositoryImpl implements INegociosRepository {
           logoUrl: n.logoUrl ?? null,
           bannerUrl: n.bannerUrl ?? null,
           qrCodeToken,
+          estado,
           planActual: 'gratis',
           prioridadPlan: 0,
           cuposDestacadosMax: 0,
@@ -153,6 +159,7 @@ export class NegociosRepositoryImpl implements INegociosRepository {
     slug: string,
     qrCodeToken: string,
     afterCreate?: (tx: unknown) => Promise<void>,
+    estado: EstadoNegocio = 'pendiente',
   ): Promise<NegocioDTO> {
     return prisma.$transaction(async (tx) => {
       const n = input as CreateNegocioInput & Partial<CrearNegocioInput>;
@@ -194,6 +201,7 @@ export class NegociosRepositoryImpl implements INegociosRepository {
           logoUrl: n.logoUrl ?? null,
           bannerUrl: n.bannerUrl ?? null,
           qrCodeToken,
+          estado,
           planActual: 'gratis',
           prioridadPlan: 0,
           cuposDestacadosMax: 0,
@@ -290,6 +298,7 @@ export class NegociosRepositoryImpl implements INegociosRepository {
       bannerUrl: raw.bannerUrl,
       qrCodeToken: raw.qrCodeToken,
       estado: raw.estado,
+      motivoRechazo: raw.motivoRechazo,
       verificacion: raw.verificacion,
       verificadoEn: raw.verificadoEn ? raw.verificadoEn.toISOString() : null,
       badgeTexto: raw.badgeTexto,
@@ -496,6 +505,7 @@ export class NegociosRepositoryImpl implements INegociosRepository {
         rubroNombre: n.rubroPrincipal.nombre,
         rubroIcono: n.rubroPrincipal.icono,
         estado: n.estado,
+        motivoRechazo: n.motivoRechazo,
         verificacion: n.verificacion,
         badgeTexto: n.badgeTexto,
         planActual: n.planActual,
@@ -517,9 +527,13 @@ export class NegociosRepositoryImpl implements INegociosRepository {
   async update(
     id: string,
     input: UpdateNegocioInput | ActualizarNegocioInput,
+    cambioEstado?: CambioEstadoNegocio,
   ): Promise<NegocioDTO> {
-    const rawInput = input as UpdateNegocioInput & Partial<ActualizarNegocioInput>;
+    const rawInput = input as UpdateNegocioInput &
+      Partial<ActualizarNegocioInput> & { estado?: unknown };
     const {
+      // Never taken from the edit payload: state changes only come through `cambioEstado` (HU-12).
+      estado: _estadoIgnorado,
       metodosPagoIds,
       direccionEscrita,
       direccion,
@@ -569,6 +583,10 @@ export class NegociosRepositoryImpl implements INegociosRepository {
           sitioWebUrl: data.sitioWebUrl !== undefined ? data.sitioWebUrl : undefined,
           politicaCambios:
             data.politicaCambios !== undefined ? data.politicaCambios : undefined,
+          ...(cambioEstado?.estado !== undefined ? { estado: cambioEstado.estado } : {}),
+          ...(cambioEstado?.motivoRechazo !== undefined
+            ? { motivoRechazo: cambioEstado.motivoRechazo }
+            : {}),
         },
       });
 

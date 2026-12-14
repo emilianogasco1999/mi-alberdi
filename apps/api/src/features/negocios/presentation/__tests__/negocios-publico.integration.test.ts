@@ -31,12 +31,14 @@ describe('Integración SUB-BE-05.1: GET /api/negocios/publico/:identificador (fi
   const crearNegocio = async (body: Record<string, unknown>) => {
     const res = await request(app).post('/api/negocios').set('Cookie', cookies).send(body);
     assert.equal(res.status, 201, JSON.stringify(res.body));
+    // HU-12: a comerciante's business starts pendiente; approve it so it has a public profile.
+    await prisma.negocio.update({ where: { id: res.body.data.id }, data: { estado: 'activo' } });
     return { id: res.body.data.id as string, slug: res.body.data.slug as string };
   };
 
   before(async () => {
     await auth.api.createUser({ body: { name: 'Comerciante Publico HU05', email, password } });
-    await prisma.user.update({ where: { email }, data: { role: 'comerciante' } });
+    await prisma.user.update({ where: { email }, data: { role: 'comerciante', emailVerified: true } });
 
     const login = await request(app).post('/api/auth/sign-in/email').send({ email, password });
     cookies = (login.headers['set-cookie'] as unknown as string[]) || [];
@@ -100,7 +102,7 @@ describe('Integración SUB-BE-05.1: GET /api/negocios/publico/:identificador (fi
     }
   });
 
-  for (const estado of ['borrador', 'pausado', 'suspendido'] as const) {
+  for (const estado of ['borrador', 'pendiente', 'rechazado', 'pausado', 'suspendido'] as const) {
     it(`4. responde 404 si el negocio está en estado "${estado}" (por slug y por ID)`, async () => {
       await prisma.negocio.update({ where: { id: comercio.id }, data: { estado } });
       try {

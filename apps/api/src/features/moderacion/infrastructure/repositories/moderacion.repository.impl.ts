@@ -6,7 +6,10 @@ import type {
   EstadoModeracion,
   EstadoVerificacion,
   FeedbackPlataformaDTO,
+  EstadoNegocio,
   ListadoPaginadoDTO,
+  NegocioEnRevisionDTO,
+  NegocioRevisadoDTO,
   QueryListadosModeracionInput,
   ReporteModeracionDTO,
   ResolverReporteInput,
@@ -17,6 +20,8 @@ import type {
 import type {
   IModeracionRepository,
   NegocioMetadata,
+  NegocioRevisionMetadata,
+  ResolucionRevisionNegocio,
 } from '../../domain/repositories/IModeracionRepository.js';
 
 export class ModeracionRepositoryImpl implements IModeracionRepository {
@@ -203,6 +208,102 @@ export class ModeracionRepositoryImpl implements IModeracionRepository {
 
       return this.mapVerificacionToDTO(updated);
     });
+  }
+
+  async findNegocioParaRevision(id: string): Promise<NegocioRevisionMetadata | null> {
+    const negocio = await prisma.negocio.findUnique({
+      where: { id },
+      select: { id: true, nombreComercial: true, propietarioId: true, estado: true },
+    });
+    return negocio ? { ...negocio, estado: negocio.estado as EstadoNegocio } : null;
+  }
+
+  async resolverRevisionNegocio(
+    id: string,
+    data: ResolucionRevisionNegocio,
+    revisadoPorId: string,
+  ): Promise<NegocioRevisadoDTO | null> {
+    const revisadoEn = new Date();
+    // Conditional on `pendiente` so two reviewers can never both resolve the same business.
+    const { count } = await prisma.negocio.updateMany({
+      where: { id, estado: 'pendiente' },
+      data: {
+        estado: data.estado,
+        motivoRechazo: data.motivoRechazo,
+        revisadoPorId,
+        revisadoEn,
+      },
+    });
+    if (count === 0) return null;
+
+    return {
+      id,
+      estado: data.estado,
+      motivoRechazo: data.motivoRechazo,
+      revisadoPorId,
+      revisadoEn: revisadoEn.toISOString(),
+    };
+  }
+
+  async getNegociosEnRevision(
+    query: QueryListadosModeracionInput & { estado: 'pendiente' | 'rechazado' },
+  ): Promise<ListadoPaginadoDTO<NegocioEnRevisionDTO>> {
+    const skip = (query.pagina - 1) * query.limite;
+    const where: Prisma.NegocioWhereInput = { estado: query.estado };
+
+    const [total, rows] = await Promise.all([
+      prisma.negocio.count({ where }),
+      prisma.negocio.findMany({
+        where,
+        skip,
+        take: query.limite,
+        orderBy: { creadoEn: 'asc' },
+        select: {
+          id: true,
+          slug: true,
+          nombreComercial: true,
+          tipoPerfil: true,
+          descripcion: true,
+          whatsappPrincipal: true,
+          logoUrl: true,
+          estado: true,
+          motivoRechazo: true,
+          creadoEn: true,
+          rubroPrincipal: { select: { nombre: true } },
+          propietario: { select: { name: true, email: true } },
+          ubicaciones: {
+            where: { esPrincipal: true },
+            take: 1,
+            select: { direccionEscrita: true },
+          },
+        },
+      }),
+    ]);
+
+    return {
+      items: rows.map((r) => ({
+        id: r.id,
+        slug: r.slug,
+        nombreComercial: r.nombreComercial,
+        tipoPerfil: r.tipoPerfil,
+        rubroNombre: r.rubroPrincipal.nombre,
+        descripcion: r.descripcion ?? null,
+        whatsappPrincipal: r.whatsappPrincipal,
+        direccionPrincipal: r.ubicaciones[0]?.direccionEscrita ?? null,
+        logoUrl: r.logoUrl ?? null,
+        propietarioNombre: r.propietario.name,
+        propietarioEmail: r.propietario.email,
+        estado: r.estado as EstadoNegocio,
+        motivoRechazo: r.motivoRechazo ?? null,
+        creadoEn: r.creadoEn.toISOString(),
+      })),
+      paginacion: {
+        pagina: query.pagina,
+        limite: query.limite,
+        total,
+        totalPaginas: Math.ceil(total / query.limite) || 1,
+      },
+    };
   }
 
   async getSolicitudesVerificacion(
