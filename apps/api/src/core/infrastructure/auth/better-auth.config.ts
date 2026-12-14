@@ -7,13 +7,9 @@ import { buildVerificationEmail } from '../email/verification-email.template.js'
 import { buildWelcomeEmail } from '../email/welcome-email.template.js';
 import { buildPasswordResetEmail } from '../email/password-reset-email.template.js';
 
-const getAppExploreUrl = (): string =>
-  process.env.CORS_ORIGIN || 'http://localhost:3000';
+const getAppExploreUrl = (): string => process.env.CORS_ORIGIN || 'http://localhost:3000';
 
-export const dispatchWelcomeEmail = (user: {
-  email: string;
-  name?: string | null;
-}): void => {
+export const dispatchWelcomeEmail = (user: { email: string; name?: string | null }): void => {
   const emailPayload = buildWelcomeEmail({
     to: user.email,
     nombre: user.name,
@@ -22,14 +18,8 @@ export const dispatchWelcomeEmail = (user: {
 
   void getEmailService()
     .sendEmail(emailPayload)
-    .then(() => {
-      console.info(`[WelcomeEmail] Correo de bienvenida enviado a ${user.email}`);
-    })
     .catch((error: unknown) => {
-      console.error(
-        '[WelcomeEmail] Error enviando correo de bienvenida:',
-        error,
-      );
+      console.error('[WelcomeEmail] Error enviando correo de bienvenida:', error);
     });
 };
 
@@ -47,7 +37,10 @@ export const handleUserCreatedWelcomeEmail = async (user: {
 
 export const auth = betterAuth({
   baseURL: process.env.BETTER_AUTH_URL || `http://localhost:${process.env.PORT_API || 4000}`,
-  secret: process.env.BETTER_AUTH_SECRET || process.env.JWT_SECRET || 'secret-key-better-auth-mi-alberdi-2026',
+  secret:
+    process.env.BETTER_AUTH_SECRET ||
+    process.env.JWT_SECRET ||
+    'secret-key-better-auth-mi-alberdi-2026',
   database: prismaAdapter(prisma, {
     provider: 'postgresql',
   }),
@@ -91,16 +84,8 @@ export const auth = betterAuth({
 
       void getEmailService()
         .sendEmail(emailPayload)
-        .then(() => {
-          console.info(
-            `[PasswordReset] Correo de restablecimiento enviado a ${user.email}`,
-          );
-        })
         .catch((error: unknown) => {
-          console.error(
-            '[PasswordReset] Error enviando correo de restablecimiento:',
-            error,
-          );
+          console.error('[PasswordReset] Error enviando correo de restablecimiento:', error);
         });
     },
   },
@@ -118,15 +103,10 @@ export const auth = betterAuth({
       void getEmailService()
         .sendEmail(emailPayload)
         .then(() => {
-          console.info(
-            `[EmailVerification] Correo de verificación enviado a ${user.email}`,
-          );
+          console.info(`[EmailVerification] Correo de verificación enviado a ${user.email}`);
         })
         .catch((error: unknown) => {
-          console.error(
-            '[EmailVerification] Error enviando correo de verificación:',
-            error,
-          );
+          console.error('[EmailVerification] Error enviando correo de verificación:', error);
         });
     },
     afterEmailVerification: async (user) => {
