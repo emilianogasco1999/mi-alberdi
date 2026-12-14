@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import { ArrowLeft } from 'lucide-react';
-import logo from '@/app/assets/logo.png';
+import logo from '@/app/assets/Logotipo-MiAlberdi.svg';
 import { AuthTabs, type AuthTab } from './AuthTabs';
 
 interface AuthShellProps {
