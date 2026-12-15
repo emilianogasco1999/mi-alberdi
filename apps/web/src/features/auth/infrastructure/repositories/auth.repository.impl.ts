@@ -9,8 +9,11 @@ import { User } from '../../domain/entities/user.entity';
 import {
   AuthServiceError,
   EmailAlreadyRegisteredError,
+  EmailNotVerifiedError,
   InvalidCredentialsError,
+  VerificationRateLimitError,
 } from '../../domain/errors/auth.errors';
+import { buildVerificationCallbackUrl } from '../../domain/services/email-verification-state';
 import type {
   AuthSession,
   IAuthRepository,
@@ -21,6 +24,7 @@ interface BetterAuthUser {
   id: string;
   name: string;
   email: string;
+  emailVerified?: boolean;
   image?: string | null;
   role?: string | null;
   telefono?: string | null;
@@ -53,21 +57,31 @@ export class AuthRepositoryImpl implements IAuthRepository {
     });
 
     if (error || !data) {
+      if (error?.code === 'EMAIL_NOT_VERIFIED' || error?.status === 403) {
+        throw new EmailNotVerifiedError();
+      }
       if (error?.status && INVALID_CREDENTIALS_STATUSES.has(error.status)) {
         throw new InvalidCredentialsError();
       }
       throw new AuthServiceError();
     }
 
-    return { user: new User(toAuthUserDTO(data.user)) };
+    return {
+      user: new User(toAuthUserDTO(data.user)),
+      emailVerified: data.user.emailVerified ?? true,
+    };
   }
 
   async register(input: RegistroVecinoInput): Promise<AuthSession> {
+    const callbackURL =
+      typeof window !== 'undefined' ? buildVerificationCallbackUrl(window.location.origin) : '/verificar-email';
+
     // El rol no se envía: el servidor siempre crea al usuario como `vecino`.
     const { data, error } = await authClient.signUp.email({
       name: input.name,
       email: input.email,
       password: input.password,
+      callbackURL,
     });
 
     if (error || !data) {
@@ -77,7 +91,10 @@ export class AuthRepositoryImpl implements IAuthRepository {
       throw new AuthServiceError();
     }
 
-    return { user: new User(toAuthUserDTO(data.user)) };
+    return {
+      user: new User(toAuthUserDTO(data.user)),
+      emailVerified: data.user.emailVerified ?? false,
+    };
   }
 
   async logout(): Promise<void> {
@@ -93,5 +110,23 @@ export class AuthRepositoryImpl implements IAuthRepository {
       throw new AuthServiceError('No hay una sesión activa');
     }
     return new User(toAuthUserDTO(data.user));
+  }
+
+  async sendVerificationEmail(email: string, callbackURL?: string): Promise<void> {
+    const resolvedCallback =
+      callbackURL ??
+      (typeof window !== 'undefined' ? buildVerificationCallbackUrl(window.location.origin) : '/verificar-email');
+
+    const { error } = await authClient.sendVerificationEmail({
+      email,
+      callbackURL: resolvedCallback,
+    });
+
+    if (error) {
+      if (error.status === 429 || error.code === 'AUTH_RATE_LIMIT') {
+        throw new VerificationRateLimitError();
+      }
+      throw new AuthServiceError('No se pudo reenviar el correo de verificación.');
+    }
   }
 }
