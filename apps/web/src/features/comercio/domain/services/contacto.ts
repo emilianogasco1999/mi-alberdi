@@ -12,12 +12,17 @@ export function normalizarTelefono(raw: string): string {
   return `+${CODIGO_PAIS_AR}${digitos.replace(/^0+/, '')}`;
 }
 
-export function buildTelUrl(raw: string): string {
+export function buildTelUrl(raw: string | null | undefined): string | null {
+  if (!raw?.trim()) return null;
   return `tel:${normalizarTelefono(raw)}`;
 }
 
 /** wa.me needs digits only, and Argentine mobiles need the `9` after the country code. */
-export function buildWhatsappUrl(raw: string, mensaje?: string | null): string {
+export function buildWhatsappUrl(
+  raw: string | null | undefined,
+  mensaje?: string | null,
+): string | null {
+  if (!raw?.trim()) return null;
   let digitos = normalizarTelefono(raw).slice(1);
   if (digitos.startsWith(CODIGO_PAIS_AR) && !digitos.startsWith(`${CODIGO_PAIS_AR}9`)) {
     digitos = `${CODIGO_PAIS_AR}9${digitos.slice(CODIGO_PAIS_AR.length)}`;
@@ -41,13 +46,45 @@ export function buildInstagramUrl(handle: string | null | undefined): string | n
 }
 
 /** Uses coordinates when the API exposes them; otherwise searches by the (possibly masked) address. */
-export function buildMapsUrl(ubicacion: UbicacionPublicaDTO): string {
-  const query =
-    ubicacion.latitud !== null && ubicacion.longitud !== null
-      ? `${ubicacion.latitud},${ubicacion.longitud}`
-      : `${ubicacion.direccionEscrita}, Juan Bautista Alberdi, Tucumán`;
+export function buildMapsUrl(ubicacion: UbicacionPublicaDTO): string | null {
+  const tieneCoords =
+    ubicacion.mostrarDireccionExacta && ubicacion.latitud !== null && ubicacion.longitud !== null;
+  const direccion = ubicacion.direccionEscrita?.trim();
+
+  if (!tieneCoords && !direccion) return null;
+
+  const query = tieneCoords
+    ? `${ubicacion.latitud},${ubicacion.longitud}`
+    : `${direccion}, Juan Bautista Alberdi, Tucumán`;
 
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
+}
+
+/**
+ * Builds the Google Maps iframe embed URL.
+ * Returns `null` when the business has no address or coordinates, and uses a wider zoom
+ * when `mostrarDireccionExacta` is false so only the approximate zone is shown.
+ */
+export function buildMapsEmbedUrl(ubicacion: UbicacionPublicaDTO | undefined): string | null {
+  if (!ubicacion) return null;
+
+  const tieneCoords =
+    ubicacion.mostrarDireccionExacta && ubicacion.latitud !== null && ubicacion.longitud !== null;
+  const direccion = ubicacion.direccionEscrita?.trim();
+
+  if (!tieneCoords && !direccion) return null;
+
+  const query = tieneCoords
+    ? `${ubicacion.latitud},${ubicacion.longitud}`
+    : `${direccion}, Juan Bautista Alberdi, Tucumán`;
+  const zoom = tieneCoords ? 16 : ubicacion.mostrarDireccionExacta ? 15 : 14;
+  const apiKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY?.trim();
+
+  if (apiKey) {
+    return `https://www.google.com/maps/embed/v1/place?key=${encodeURIComponent(apiKey)}&q=${encodeURIComponent(query)}&zoom=${zoom}`;
+  }
+
+  return `https://maps.google.com/maps?q=${encodeURIComponent(query)}&z=${zoom}&output=embed`;
 }
 
 export function getIniciales(nombre: string): string {

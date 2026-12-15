@@ -1,5 +1,6 @@
-import { Facebook, Instagram, MapPin } from 'lucide-react';
+import { ExternalLink, Facebook, Instagram, MapPin } from 'lucide-react';
 import type { UbicacionPublicaDTO } from '@mi-alberdi/shared';
+import { buildMapsEmbedUrl } from '../../domain/services/contacto';
 
 interface UbicacionRedesCardProps {
   ubicacion: UbicacionPublicaDTO | undefined;
@@ -17,7 +18,9 @@ export function UbicacionRedesCard({
   instagramUrl,
   facebookUrl,
 }: UbicacionRedesCardProps) {
-  if (!ubicacion && !instagramUrl && !facebookUrl) return null;
+  const embedUrl = buildMapsEmbedUrl(ubicacion);
+
+  if (!embedUrl && !instagramUrl && !facebookUrl) return null;
 
   return (
     <section
@@ -28,20 +31,46 @@ export function UbicacionRedesCard({
         Ubicación y Redes
       </h2>
 
-      {ubicacion && mapsUrl && (
-        <a
-          href={mapsUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label="Ver la ubicación en el mapa"
-          className="mt-4 flex min-h-32 flex-col items-center justify-center gap-2 rounded-card bg-surface-soft p-4 text-center text-sm text-ink-soft transition-colors hover:bg-hairline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-        >
-          <MapPin className="h-5 w-5 text-primary" aria-hidden="true" />
-          <span>{ubicacion.direccionEscrita}</span>
-          {ubicacion.mostrarDireccionExacta && ubicacion.referenciaVisual && (
-            <span className="text-xs text-muted">{ubicacion.referenciaVisual}</span>
-          )}
-        </a>
+      {ubicacion && embedUrl && (
+        <div className="mt-4 space-y-2.5">
+          <div className="overflow-hidden rounded-card border border-hairline bg-surface-soft">
+            <iframe
+              title={`Mapa de ubicación: ${ubicacion.direccionEscrita}`}
+              src={embedUrl}
+              loading="lazy"
+              referrerPolicy="no-referrer-when-downgrade"
+              className="h-52 w-full border-0"
+            />
+          </div>
+
+          <div className="flex items-start justify-between gap-3 text-sm text-ink-soft">
+            <div className="flex items-start gap-2">
+              <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+              <div>
+                <p>{ubicacion.direccionEscrita}</p>
+                {!ubicacion.mostrarDireccionExacta && (
+                  <p className="text-xs text-muted">Zona aproximada de atención</p>
+                )}
+                {ubicacion.mostrarDireccionExacta && ubicacion.referenciaVisual && (
+                  <p className="text-xs text-muted">{ubicacion.referenciaVisual}</p>
+                )}
+              </div>
+            </div>
+
+            {mapsUrl && (
+              <a
+                href={mapsUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Cómo llegar en Google Maps"
+                className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              >
+                Cómo llegar
+                <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+              </a>
+            )}
+          </div>
+        </div>
       )}
 
       {(instagramUrl || facebookUrl) && (
