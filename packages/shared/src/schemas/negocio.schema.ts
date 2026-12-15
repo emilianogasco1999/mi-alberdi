@@ -274,72 +274,82 @@ export const direccionNegocioFieldSchema = z
   .min(5, NEGOCIOS_MESSAGES.VALIDACION.DIRECCION_MIN)
   .max(200, NEGOCIOS_MESSAGES.VALIDACION.DIRECCION_MAX);
 
-export const instagramNegocioFieldSchema = z
-  .string()
-  .trim()
-  .regex(INSTAGRAM_REGEX, NEGOCIOS_MESSAGES.VALIDACION.INSTAGRAM_INVALIDO)
-  .max(150)
-  .optional()
-  .nullable();
+const emptyStringToNull = (val: unknown) =>
+  typeof val === 'string' && val.trim() === '' ? null : val;
 
-export const whatsappMensajeDefaultFieldSchema = z
-  .string()
-  .trim()
-  .max(250, 'Máximo 250 caracteres')
-  .optional()
-  .nullable();
+const booleanFromForm = (val: unknown) => {
+  if (val === 'true') return true;
+  if (val === 'false') return false;
+  return val;
+};
 
-export const telefonoLineaFieldSchema = z
-  .string()
-  .trim()
-  .regex(PHONE_REGEX, 'Teléfono inválido')
-  .max(30)
-  .optional()
-  .nullable();
+export const instagramNegocioFieldSchema = z.preprocess(
+  emptyStringToNull,
+  z
+    .string()
+    .trim()
+    .regex(INSTAGRAM_REGEX, NEGOCIOS_MESSAGES.VALIDACION.INSTAGRAM_INVALIDO)
+    .max(150)
+    .optional()
+    .nullable(),
+);
 
-export const emailContactoFieldSchema = z
-  .string()
-  .trim()
-  .email('Email de contacto inválido')
-  .max(255)
-  .optional()
-  .nullable();
+export const whatsappMensajeDefaultFieldSchema = z.preprocess(
+  emptyStringToNull,
+  z.string().trim().max(250, 'Máximo 250 caracteres').optional().nullable(),
+);
 
-export const facebookUrlFieldSchema = z.string().trim().max(255).optional().nullable();
+export const telefonoLineaFieldSchema = z.preprocess(
+  emptyStringToNull,
+  z.string().trim().regex(PHONE_REGEX, 'Teléfono inválido').max(30).optional().nullable(),
+);
 
-export const tiktokHandleFieldSchema = z
-  .string()
-  .trim()
-  .regex(/^[a-zA-Z0-9._]{1,30}$/, 'Usuario de TikTok inválido')
-  .max(80)
-  .optional()
-  .nullable();
+export const emailContactoFieldSchema = z.preprocess(
+  emptyStringToNull,
+  z.string().trim().email('Email de contacto inválido').max(255).optional().nullable(),
+);
 
-export const sitioWebUrlFieldSchema = z
-  .string()
-  .trim()
-  .url('URL de sitio web inválida')
-  .optional()
-  .nullable();
+export const facebookUrlFieldSchema = z.preprocess(
+  emptyStringToNull,
+  z.string().trim().max(255).optional().nullable(),
+);
+
+export const tiktokHandleFieldSchema = z.preprocess(
+  emptyStringToNull,
+  z
+    .string()
+    .trim()
+    .regex(/^[a-zA-Z0-9._]{1,30}$/, 'Usuario de TikTok inválido')
+    .max(80)
+    .optional()
+    .nullable(),
+);
+
+export const sitioWebUrlFieldSchema = z.preprocess(
+  emptyStringToNull,
+  z.string().trim().url('URL de sitio web inválida').optional().nullable(),
+);
+
+const booleanField = z.preprocess(booleanFromForm, z.boolean());
 
 const contactoVisibilidadCreateFields = {
-  mostrarWhatsapp: z.boolean().default(true),
-  mostrarTelefono: z.boolean().default(true),
-  mostrarEmail: z.boolean().default(true),
-  mostrarInstagram: z.boolean().default(true),
-  mostrarFacebook: z.boolean().default(true),
-  mostrarTiktok: z.boolean().default(true),
-  mostrarSitioWeb: z.boolean().default(true),
+  mostrarWhatsapp: booleanField.default(true),
+  mostrarTelefono: booleanField.default(true),
+  mostrarEmail: booleanField.default(true),
+  mostrarInstagram: booleanField.default(true),
+  mostrarFacebook: booleanField.default(true),
+  mostrarTiktok: booleanField.default(true),
+  mostrarSitioWeb: booleanField.default(true),
 };
 
 const contactoVisibilidadOptionalFields = {
-  mostrarWhatsapp: z.boolean().optional(),
-  mostrarTelefono: z.boolean().optional(),
-  mostrarEmail: z.boolean().optional(),
-  mostrarInstagram: z.boolean().optional(),
-  mostrarFacebook: z.boolean().optional(),
-  mostrarTiktok: z.boolean().optional(),
-  mostrarSitioWeb: z.boolean().optional(),
+  mostrarWhatsapp: booleanField.optional(),
+  mostrarTelefono: booleanField.optional(),
+  mostrarEmail: booleanField.optional(),
+  mostrarInstagram: booleanField.optional(),
+  mostrarFacebook: booleanField.optional(),
+  mostrarTiktok: booleanField.optional(),
+  mostrarSitioWeb: booleanField.optional(),
 };
 
 export const baseNegocioSchema = z.object({

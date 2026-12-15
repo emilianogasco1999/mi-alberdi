@@ -12,12 +12,17 @@ export function normalizarTelefono(raw: string): string {
   return `+${CODIGO_PAIS_AR}${digitos.replace(/^0+/, '')}`;
 }
 
-export function buildTelUrl(raw: string): string {
+export function buildTelUrl(raw: string | null | undefined): string | null {
+  if (!raw?.trim()) return null;
   return `tel:${normalizarTelefono(raw)}`;
 }
 
 /** wa.me needs digits only, and Argentine mobiles need the `9` after the country code. */
-export function buildWhatsappUrl(raw: string, mensaje?: string | null): string {
+export function buildWhatsappUrl(
+  raw: string | null | undefined,
+  mensaje?: string | null,
+): string | null {
+  if (!raw?.trim()) return null;
   let digitos = normalizarTelefono(raw).slice(1);
   if (digitos.startsWith(CODIGO_PAIS_AR) && !digitos.startsWith(`${CODIGO_PAIS_AR}9`)) {
     digitos = `${CODIGO_PAIS_AR}9${digitos.slice(CODIGO_PAIS_AR.length)}`;
@@ -38,6 +43,44 @@ export function buildInstagramUrl(handle: string | null | undefined): string | n
     .replace(/[/?#].*$/, '');
 
   return limpio ? `https://instagram.com/${encodeURIComponent(limpio)}` : null;
+}
+
+export function buildTiktokUrl(handle: string | null | undefined): string | null {
+  if (!handle) return null;
+
+  const limpio = handle
+    .trim()
+    .replace(/^https?:\/\/(www\.)?tiktok\.com\/@?/i, '')
+    .replace(/^@/, '')
+    .replace(/[/?#].*$/, '');
+
+  return limpio ? `https://www.tiktok.com/@${encodeURIComponent(limpio)}` : null;
+}
+
+/** Accepts full URL, `facebook.com/page` without protocol, or a page handle. */
+export function buildFacebookUrl(raw: string | null | undefined): string | null {
+  if (!raw?.trim()) return null;
+  const trimmed = raw.trim();
+
+  if (/^https?:\/\//i.test(trimmed)) {
+    try {
+      const { protocol } = new URL(trimmed);
+      return protocol === 'https:' || protocol === 'http:' ? trimmed : null;
+    } catch {
+      return null;
+    }
+  }
+
+  if (/^[a-z][a-z0-9+.-]*:/i.test(trimmed)) {
+    return null;
+  }
+
+  if (/^(?:www\.)?(?:facebook|fb)\.com\//i.test(trimmed)) {
+    return `https://${trimmed}`;
+  }
+
+  const limpio = trimmed.replace(/^@/, '').replace(/[?#].*$/, '');
+  return limpio ? `https://facebook.com/${encodeURIComponent(limpio)}` : null;
 }
 
 /** Uses coordinates when the API exposes them; otherwise searches by the (possibly masked) address. */

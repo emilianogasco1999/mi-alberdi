@@ -1,9 +1,11 @@
 import { Star } from 'lucide-react';
 import type { NegocioPublicoDTO } from '@mi-alberdi/shared';
 import {
+  buildFacebookUrl,
   buildInstagramUrl,
   buildMapsUrl,
   buildTelUrl,
+  buildTiktokUrl,
   buildWhatsappUrl,
 } from '../../domain/services/contacto';
 import { esUrlHttp, getDireccionCorta, getUbicacionPrincipal } from '../../domain/services/ubicacion';
@@ -67,8 +69,11 @@ export function FichaComercio({ ficha }: FichaComercioProps) {
             <UbicacionRedesCard
               ubicacion={principal}
               mapsUrl={mapsUrl}
+              emailContacto={ficha.emailContacto}
               instagramUrl={buildInstagramUrl(ficha.instagramHandle)}
-              facebookUrl={esUrlHttp(ficha.facebookUrl) ? ficha.facebookUrl : null}
+              facebookUrl={buildFacebookUrl(ficha.facebookUrl)}
+              tiktokUrl={buildTiktokUrl(ficha.tiktokHandle)}
+              sitioWebUrl={esUrlHttp(ficha.sitioWebUrl) ? ficha.sitioWebUrl : null}
             />
           </aside>
         </div>
