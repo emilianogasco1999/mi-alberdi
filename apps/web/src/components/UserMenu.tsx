@@ -2,7 +2,14 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import { ChevronDown, Loader2, LogOut, ShieldCheck, User as UserIcon } from 'lucide-react';
+import {
+  ChevronDown,
+  LayoutDashboard,
+  Loader2,
+  LogOut,
+  ShieldCheck,
+  User as UserIcon,
+} from 'lucide-react';
 import type { AuthUserDTO } from '@mi-alberdi/shared';
 import { cn } from '@/lib/utils';
 
@@ -198,7 +205,7 @@ export function UserMenu({ user, onLogout, isLoggingOut = false }: UserMenuProps
 
           <div className="p-1.5">
             <Link
-              href="/dashboard"
+              href="/perfil"
               role="menuitem"
               onClick={() => setIsOpen(false)}
               className="flex w-full items-center gap-2.5 rounded-[8px] px-3 py-2 text-sm font-medium text-ink-soft transition-colors hover:bg-surface-soft hover:text-ink focus-visible:bg-surface-soft focus-visible:outline-none"
@@ -206,6 +213,18 @@ export function UserMenu({ user, onLogout, isLoggingOut = false }: UserMenuProps
               <UserIcon className="h-4 w-4 text-muted" aria-hidden="true" />
               Mi perfil
             </Link>
+
+            {user.rol !== 'vecino' && (
+              <Link
+                href="/dashboard"
+                role="menuitem"
+                onClick={() => setIsOpen(false)}
+                className="flex w-full items-center gap-2.5 rounded-[8px] px-3 py-2 text-sm font-medium text-ink-soft transition-colors hover:bg-surface-soft hover:text-ink focus-visible:bg-surface-soft focus-visible:outline-none"
+              >
+                <LayoutDashboard className="h-4 w-4 text-muted" aria-hidden="true" />
+                Panel de control
+              </Link>
+            )}
 
             <button
               type="button"
