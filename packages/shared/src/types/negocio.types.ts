@@ -171,6 +171,13 @@ export interface NegocioDTO {
   facebookUrl: string | null;
   tiktokHandle: string | null;
   sitioWebUrl: string | null;
+  mostrarWhatsapp: boolean;
+  mostrarTelefono: boolean;
+  mostrarEmail: boolean;
+  mostrarInstagram: boolean;
+  mostrarFacebook: boolean;
+  mostrarTiktok: boolean;
+  mostrarSitioWeb: boolean;
 
   // Operativa comercial
   modalidadPrincipal: ModalidadAtencion;
@@ -217,7 +224,7 @@ export interface NegocioPublicoDTO {
   verificado: boolean;
   badgeTexto: string | null;
 
-  whatsappPrincipal: string;
+  whatsappPrincipal: string | null;
   whatsappMensajeDefault: string | null;
   telefonoLinea: string | null;
   emailContacto: string | null;

@@ -23,6 +23,7 @@ import type {
 import {
   esUuid,
   esVerificado,
+  proyectarContactoPublico,
   proyectarHorarioPublico,
   proyectarUbicacionPublica,
 } from '../../domain/services/proyeccion-publica.js';
@@ -138,6 +139,13 @@ export class InMemoryNegociosRepository implements INegociosRepository {
       facebookUrl: 'facebookUrl' in input ? (input.facebookUrl ?? null) : null,
       tiktokHandle: 'tiktokHandle' in input ? (input.tiktokHandle ?? null) : null,
       sitioWebUrl: 'sitioWebUrl' in input ? (input.sitioWebUrl ?? null) : null,
+      mostrarWhatsapp: 'mostrarWhatsapp' in input ? (input.mostrarWhatsapp ?? true) : true,
+      mostrarTelefono: 'mostrarTelefono' in input ? (input.mostrarTelefono ?? true) : true,
+      mostrarEmail: 'mostrarEmail' in input ? (input.mostrarEmail ?? true) : true,
+      mostrarInstagram: 'mostrarInstagram' in input ? (input.mostrarInstagram ?? true) : true,
+      mostrarFacebook: 'mostrarFacebook' in input ? (input.mostrarFacebook ?? true) : true,
+      mostrarTiktok: 'mostrarTiktok' in input ? (input.mostrarTiktok ?? true) : true,
+      mostrarSitioWeb: 'mostrarSitioWeb' in input ? (input.mostrarSitioWeb ?? true) : true,
       modalidadPrincipal: input.modalidadPrincipal ?? 'horarios_fijos',
       atiendeADomicilio: input.atiendeADomicilio ?? false,
       haceEnvios: input.haceEnvios ?? false,
@@ -191,14 +199,7 @@ export class InMemoryNegociosRepository implements INegociosRepository {
           qrCodeToken: n.qrCodeToken,
           verificado: esVerificado(n.verificacion),
           badgeTexto: n.badgeTexto,
-          whatsappPrincipal: n.whatsappPrincipal,
-          whatsappMensajeDefault: n.whatsappMensajeDefault,
-          telefonoLinea: n.telefonoLinea,
-          emailContacto: n.emailContacto,
-          instagramHandle: n.instagramHandle,
-          facebookUrl: n.facebookUrl,
-          tiktokHandle: n.tiktokHandle,
-          sitioWebUrl: n.sitioWebUrl,
+          ...proyectarContactoPublico(n),
           modalidadPrincipal: n.modalidadPrincipal,
           atiendeADomicilio: n.atiendeADomicilio,
           haceEnvios: n.haceEnvios,
@@ -292,7 +293,59 @@ export class InMemoryNegociosRepository implements INegociosRepository {
       nombreComercial,
       tipoPerfil,
       whatsappPrincipal,
+      whatsappMensajeDefault:
+        'whatsappMensajeDefault' in raw && raw.whatsappMensajeDefault !== undefined
+          ? raw.whatsappMensajeDefault
+          : current.whatsappMensajeDefault,
+      telefonoLinea:
+        'telefonoLinea' in raw && raw.telefonoLinea !== undefined
+          ? raw.telefonoLinea
+          : current.telefonoLinea,
+      emailContacto:
+        'emailContacto' in raw && raw.emailContacto !== undefined
+          ? raw.emailContacto
+          : current.emailContacto,
       instagramHandle: instagramHandle ?? null,
+      facebookUrl:
+        'facebookUrl' in raw && raw.facebookUrl !== undefined
+          ? raw.facebookUrl
+          : current.facebookUrl,
+      tiktokHandle:
+        'tiktokHandle' in raw && raw.tiktokHandle !== undefined
+          ? raw.tiktokHandle
+          : current.tiktokHandle,
+      sitioWebUrl:
+        'sitioWebUrl' in raw && raw.sitioWebUrl !== undefined
+          ? raw.sitioWebUrl
+          : current.sitioWebUrl,
+      mostrarWhatsapp:
+        'mostrarWhatsapp' in raw && raw.mostrarWhatsapp !== undefined
+          ? raw.mostrarWhatsapp
+          : current.mostrarWhatsapp,
+      mostrarTelefono:
+        'mostrarTelefono' in raw && raw.mostrarTelefono !== undefined
+          ? raw.mostrarTelefono
+          : current.mostrarTelefono,
+      mostrarEmail:
+        'mostrarEmail' in raw && raw.mostrarEmail !== undefined
+          ? raw.mostrarEmail
+          : current.mostrarEmail,
+      mostrarInstagram:
+        'mostrarInstagram' in raw && raw.mostrarInstagram !== undefined
+          ? raw.mostrarInstagram
+          : current.mostrarInstagram,
+      mostrarFacebook:
+        'mostrarFacebook' in raw && raw.mostrarFacebook !== undefined
+          ? raw.mostrarFacebook
+          : current.mostrarFacebook,
+      mostrarTiktok:
+        'mostrarTiktok' in raw && raw.mostrarTiktok !== undefined
+          ? raw.mostrarTiktok
+          : current.mostrarTiktok,
+      mostrarSitioWeb:
+        'mostrarSitioWeb' in raw && raw.mostrarSitioWeb !== undefined
+          ? raw.mostrarSitioWeb
+          : current.mostrarSitioWeb,
       descripcion: input.descripcion !== undefined ? input.descripcion : current.descripcion,
       logoUrl: input.logoUrl !== undefined ? input.logoUrl : current.logoUrl,
       bannerUrl: input.bannerUrl !== undefined ? input.bannerUrl : current.bannerUrl,

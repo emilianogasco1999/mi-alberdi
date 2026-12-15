@@ -168,4 +168,50 @@ describe('SUB-BE-03.1: Esquemas Zod y DTOs de Negocio (@mi-alberdi/shared)', () 
       }
     });
   });
+
+  describe('SUB-BE-15.1: Canales de contacto y flags de visibilidad', () => {
+    it('CrearNegocioSchema aplica default true a los 7 flags y acepta todos los canales', () => {
+      const parsed = CrearNegocioSchema.safeParse({
+        nombre: 'Kiosco Central',
+        tipo: 'COMERCIO',
+        telefono: '+54 9 381 555-1234',
+        direccion: 'Av. Campero 100',
+        telefonoLinea: '3865481234',
+        emailContacto: 'ventas@kioscocentral.com.ar',
+        instagram: '@kiosco.central',
+        facebookUrl: 'https://facebook.com/kioscocentral',
+        tiktokHandle: 'kiosco.central',
+        sitioWebUrl: 'https://kioscocentral.com.ar',
+      });
+
+      assert.equal(parsed.success, true);
+      if (parsed.success) {
+        assert.equal(parsed.data.mostrarWhatsapp, true);
+        assert.equal(parsed.data.mostrarTelefono, true);
+        assert.equal(parsed.data.mostrarEmail, true);
+        assert.equal(parsed.data.mostrarInstagram, true);
+        assert.equal(parsed.data.mostrarFacebook, true);
+        assert.equal(parsed.data.mostrarTiktok, true);
+        assert.equal(parsed.data.mostrarSitioWeb, true);
+        assert.equal(parsed.data.emailContacto, 'ventas@kioscocentral.com.ar');
+      }
+    });
+
+    it('ActualizarNegocioSchema no pisa flags omitidos con true y acepta flags en false', () => {
+      const parsed = ActualizarNegocioSchema.safeParse({
+        mostrarWhatsapp: false,
+        mostrarEmail: false,
+        emailContacto: 'otro@negocio.com',
+      });
+
+      assert.equal(parsed.success, true);
+      if (parsed.success) {
+        assert.equal(parsed.data.mostrarWhatsapp, false);
+        assert.equal(parsed.data.mostrarEmail, false);
+        assert.equal(parsed.data.mostrarTelefono, undefined);
+        assert.equal(parsed.data.mostrarInstagram, undefined);
+        assert.equal(parsed.data.emailContacto, 'otro@negocio.com');
+      }
+    });
+  });
 });

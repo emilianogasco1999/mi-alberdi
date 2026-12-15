@@ -250,6 +250,43 @@
  *               rubroPrincipalId:
  *                 type: string
  *                 format: uuid
+ *               telefonoLinea:
+ *                 type: string
+ *                 example: "3865489900"
+ *               emailContacto:
+ *                 type: string
+ *                 format: email
+ *                 example: "contacto@rotiseria.com.ar"
+ *               facebookUrl:
+ *                 type: string
+ *                 example: "https://facebook.com/rotiseria.alberdi"
+ *               tiktokHandle:
+ *                 type: string
+ *                 example: "rotiseria.alberdi"
+ *               sitioWebUrl:
+ *                 type: string
+ *                 example: "https://rotiseriaalberdi.com.ar"
+ *               mostrarWhatsapp:
+ *                 type: boolean
+ *                 default: true
+ *               mostrarTelefono:
+ *                 type: boolean
+ *                 default: true
+ *               mostrarEmail:
+ *                 type: boolean
+ *                 default: true
+ *               mostrarInstagram:
+ *                 type: boolean
+ *                 default: true
+ *               mostrarFacebook:
+ *                 type: boolean
+ *                 default: true
+ *               mostrarTiktok:
+ *                 type: boolean
+ *                 default: true
+ *               mostrarSitioWeb:
+ *                 type: boolean
+ *                 default: true
  *     responses:
  *       201:
  *         description: Perfil comercial creado exitosamente (retorna NegocioResponseDto sanitizado)
@@ -373,6 +410,43 @@
  *                 type: string
  *               bannerUrl:
  *                 type: string
+ *               telefonoLinea:
+ *                 type: string
+ *                 example: "3865489900"
+ *               emailContacto:
+ *                 type: string
+ *                 format: email
+ *                 example: "contacto@rotiseria.com.ar"
+ *               facebookUrl:
+ *                 type: string
+ *                 example: "https://facebook.com/rotiseria.alberdi"
+ *               tiktokHandle:
+ *                 type: string
+ *                 example: "rotiseria.alberdi"
+ *               sitioWebUrl:
+ *                 type: string
+ *                 example: "https://rotiseriaalberdi.com.ar"
+ *               mostrarWhatsapp:
+ *                 type: boolean
+ *                 example: false
+ *               mostrarTelefono:
+ *                 type: boolean
+ *                 example: false
+ *               mostrarEmail:
+ *                 type: boolean
+ *                 example: false
+ *               mostrarInstagram:
+ *                 type: boolean
+ *                 example: true
+ *               mostrarFacebook:
+ *                 type: boolean
+ *                 example: false
+ *               mostrarTiktok:
+ *                 type: boolean
+ *                 example: true
+ *               mostrarSitioWeb:
+ *                 type: boolean
+ *                 example: false
  *     responses:
  *       200:
  *         description: Negocio actualizado exitosamente

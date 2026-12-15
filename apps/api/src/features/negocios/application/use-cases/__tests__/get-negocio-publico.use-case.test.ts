@@ -54,4 +54,28 @@ describe('HU-05: GetNegocioPublicoUseCase (ficha pública)', () => {
       });
     });
   }
+
+  it('oculta en la ficha pública cualquier canal de contacto con mostrar* = false', async () => {
+    await repository.update(negocioId, {
+      telefonoLinea: '3865481122',
+      emailContacto: 'contacto@phapatus.com.ar',
+      instagramHandle: '@phapatus',
+      facebookUrl: 'https://facebook.com/phapatus',
+      tiktokHandle: 'phapatus.ok',
+      sitioWebUrl: 'https://phapatus.com.ar',
+      mostrarWhatsapp: false,
+      mostrarEmail: false,
+      mostrarTiktok: false,
+    });
+
+    const ficha = await getNegocioPublico.execute(slug);
+    assert.equal(ficha.whatsappPrincipal, null);
+    assert.equal(ficha.whatsappMensajeDefault, null);
+    assert.equal(ficha.emailContacto, null);
+    assert.equal(ficha.tiktokHandle, null);
+    assert.equal(ficha.telefonoLinea, '3865481122');
+    assert.equal(ficha.instagramHandle, '@phapatus');
+    assert.equal(ficha.facebookUrl, 'https://facebook.com/phapatus');
+    assert.equal(ficha.sitioWebUrl, 'https://phapatus.com.ar');
+  });
 });
