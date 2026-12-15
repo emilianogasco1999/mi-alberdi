@@ -28,7 +28,7 @@ export function AuthShell({ activeTab, title, subtitle, children }: AuthShellPro
         </Link>
 
         <div>
-          <Image src={logo} alt="Mi Alberdi" width={104} height={106} className="mb-6" />
+          <Image src={logo} alt="Mi Alberdi" className="mb-6 h-auto w-[104px]" />
           <h2 className="font-display text-[60px] font-bold leading-tight mb-4">
             Una sola cuenta para todo en Mi Alberdi
           </h2>
