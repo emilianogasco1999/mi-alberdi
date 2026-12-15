@@ -24,3 +24,46 @@ export const proyectarHorarioPublico = ({
   negocioId: _negocioId,
   ...publico
 }: HorarioNegocioDTO): HorarioPublicoDTO => publico;
+
+export interface ContactoConVisibilidad {
+  whatsappPrincipal: string;
+  whatsappMensajeDefault: string | null;
+  telefonoLinea: string | null;
+  emailContacto: string | null;
+  instagramHandle: string | null;
+  facebookUrl: string | null;
+  tiktokHandle: string | null;
+  sitioWebUrl: string | null;
+  mostrarWhatsapp: boolean;
+  mostrarTelefono: boolean;
+  mostrarEmail: boolean;
+  mostrarInstagram: boolean;
+  mostrarFacebook: boolean;
+  mostrarTiktok: boolean;
+  mostrarSitioWeb: boolean;
+}
+
+export interface ContactoPublicoProyectado {
+  whatsappPrincipal: string | null;
+  whatsappMensajeDefault: string | null;
+  telefonoLinea: string | null;
+  emailContacto: string | null;
+  instagramHandle: string | null;
+  facebookUrl: string | null;
+  tiktokHandle: string | null;
+  sitioWebUrl: string | null;
+}
+
+/** Strips any contact channel whose visibility flag is `false` so hidden data never leaks publicly. */
+export const proyectarContactoPublico = (
+  c: ContactoConVisibilidad,
+): ContactoPublicoProyectado => ({
+  whatsappPrincipal: c.mostrarWhatsapp ? c.whatsappPrincipal : null,
+  whatsappMensajeDefault: c.mostrarWhatsapp ? c.whatsappMensajeDefault : null,
+  telefonoLinea: c.mostrarTelefono ? c.telefonoLinea : null,
+  emailContacto: c.mostrarEmail ? c.emailContacto : null,
+  instagramHandle: c.mostrarInstagram ? c.instagramHandle : null,
+  facebookUrl: c.mostrarFacebook ? c.facebookUrl : null,
+  tiktokHandle: c.mostrarTiktok ? c.tiktokHandle : null,
+  sitioWebUrl: c.mostrarSitioWeb ? c.sitioWebUrl : null,
+});

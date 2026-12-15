@@ -442,6 +442,15 @@ model Negocio {
   tiktokHandle           String? @map("tiktok_handle") @db.VarChar(80)
   sitioWebUrl            String? @map("sitio_web_url")
 
+  // Visibilidad de Canales de Contacto (HU-15)
+  mostrarWhatsapp Boolean @default(true) @map("mostrar_whatsapp")
+  mostrarTelefono Boolean @default(true) @map("mostrar_telefono")
+  mostrarEmail    Boolean @default(true) @map("mostrar_email")
+  mostrarInstagram Boolean @default(true) @map("mostrar_instagram")
+  mostrarFacebook Boolean @default(true) @map("mostrar_facebook")
+  mostrarTiktok   Boolean @default(true) @map("mostrar_tiktok")
+  mostrarSitioWeb Boolean @default(true) @map("mostrar_sitio_web")
+
   // Operativa Comercial y de Oficios
   modalidadPrincipal ModalidadAtencion @default(horarios_fijos) @map("modalidad_principal")
   atiendeADomicilio  Boolean           @default(false) @map("atiende_a_domicilio")
