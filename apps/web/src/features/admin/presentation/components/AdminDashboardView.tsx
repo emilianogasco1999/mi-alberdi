@@ -120,6 +120,7 @@ export function AdminDashboardView({ nombre, initialTab, rol }: AdminDashboardVi
   const [busquedaActivos, setBusquedaActivos] = useState('');
   const [paginaActivos, setPaginaActivos] = useState(1);
 
+  const [busquedaUsuarioInput, setBusquedaUsuarioInput] = useState('');
   const [busquedaUsuario, setBusquedaUsuario] = useState('');
   const [paginaUsuarios, setPaginaUsuarios] = useState(1);
   const [mostrarCrearUsuario, setMostrarCrearUsuario] = useState(false);
@@ -212,8 +213,14 @@ export function AdminDashboardView({ nombre, initialTab, rol }: AdminDashboardVi
   const usuariosQuery = useUsuariosAdmin(activeTab === 'usuarios', {
     pagina: paginaUsuarios,
     limite: LIMITE_POR_PAGINA,
-    q: busquedaUsuario.trim() || undefined,
+    q: busquedaUsuario || undefined,
   });
+
+  const handleBuscarUsuarios = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setBusquedaUsuario(busquedaUsuarioInput.trim());
+    setPaginaUsuarios(1);
+  };
 
   const reportesQuery = useQuery({
     queryKey: ['admin', 'reportes', paginaReportes],
@@ -572,23 +579,28 @@ export function AdminDashboardView({ nombre, initialTab, rol }: AdminDashboardVi
                   </Button>
                 </div>
 
-                <div className="relative w-full sm:max-w-xs">
-                  <Search
-                    className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted"
-                    aria-hidden="true"
-                  />
-                  <input
-                    type="search"
-                    value={busquedaUsuario}
-                    onChange={(e) => {
-                      setBusquedaUsuario(e.target.value);
-                      setPaginaUsuarios(1);
-                    }}
-                    placeholder="Buscar por nombre o correo..."
-                    aria-label="Buscar usuarios"
-                    className="w-full rounded-input border border-hairline bg-white py-2 pl-10 pr-3 text-sm text-ink placeholder:text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                  />
-                </div>
+                <form
+                  onSubmit={handleBuscarUsuarios}
+                  className="flex w-full flex-col gap-2 sm:max-w-md sm:flex-row sm:items-center"
+                >
+                  <div className="relative flex-1">
+                    <Search
+                      className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted"
+                      aria-hidden="true"
+                    />
+                    <input
+                      type="search"
+                      value={busquedaUsuarioInput}
+                      onChange={(e) => setBusquedaUsuarioInput(e.target.value)}
+                      placeholder="Buscar por nombre o correo..."
+                      aria-label="Buscar usuarios"
+                      className="w-full rounded-input border border-hairline bg-white py-2 pl-10 pr-3 text-sm text-ink placeholder:text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                    />
+                  </div>
+                  <Button type="submit" variant="outline" size="sm">
+                    Buscar
+                  </Button>
+                </form>
 
                 {usuariosQuery.isPending ? (
                   <ListRowSkeleton count={5} label="Cargando usuarios" />
