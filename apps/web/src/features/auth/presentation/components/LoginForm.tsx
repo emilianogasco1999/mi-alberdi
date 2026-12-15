@@ -1,14 +1,20 @@
 'use client';
 
-import { AlertCircle, Loader2 } from 'lucide-react';
+import { AlertCircle, Loader2, MailWarning, RefreshCw } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { InputField } from '@/components/Form/InputField';
 import { PasswordField } from '@/components/Form/PasswordField';
 import { Button } from '@/components/ui/button';
 import { FieldGroup } from '@/components/ui/field';
-import { InvalidCredentialsError } from '../../domain/errors/auth.errors';
+import {
+  EmailNotVerifiedError,
+  InvalidCredentialsError,
+  VerificationRateLimitError,
+} from '../../domain/errors/auth.errors';
+import { buildVerificationCallbackUrl } from '../../domain/services/email-verification-state';
 import { useLoginMutation } from '../mutations/useLoginMutation';
+import { useResendVerificationMutation } from '../mutations/useResendVerificationMutation';
 import { loginSchema, type LoginFormValues } from '../validation/login.validation';
 
 const GENERIC_ERROR_MESSAGE = 'No pudimos iniciar sesión. Intentá de nuevo en unos minutos.';
@@ -19,10 +25,18 @@ interface LoginFormProps {
 
 export function LoginForm({ returnUrl }: LoginFormProps) {
   const { mutate: login, isPending, isError, error: loginError } = useLoginMutation({ returnUrl });
+  const {
+    mutate: resendVerification,
+    isPending: isResending,
+    isSuccess: isResendSuccess,
+    isError: isResendError,
+    error: resendError,
+  } = useResendVerificationMutation();
 
   const {
     register,
     handleSubmit,
+    getValues,
     formState: { errors },
   } = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
@@ -36,12 +50,74 @@ export function LoginForm({ returnUrl }: LoginFormProps) {
     login(values);
   };
 
+  const isEmailNotVerified = loginError instanceof EmailNotVerifiedError;
   const errorMessage =
     loginError instanceof InvalidCredentialsError ? loginError.message : GENERIC_ERROR_MESSAGE;
 
+  const handleResendFromLogin = () => {
+    const email = getValues('email').trim();
+    if (!email) return;
+    const callbackURL =
+      typeof window !== 'undefined'
+        ? buildVerificationCallbackUrl(window.location.origin, returnUrl)
+        : undefined;
+    resendVerification({ email, callbackURL });
+  };
+
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="w-full space-y-4">
-      {isError && (
+      {isError && isEmailNotVerified && (
+        <div
+          role="alert"
+          className="space-y-3 rounded-input border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950"
+        >
+          <div className="flex items-start gap-2.5">
+            <MailWarning className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" aria-hidden="true" />
+            <div className="space-y-1">
+              <p className="font-semibold">Tu cuenta todavía no está verificada</p>
+              <p className="text-xs text-amber-900">{loginError.message}</p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={isResending}
+              onClick={handleResendFromLogin}
+              className="border-amber-300 bg-white text-amber-950 hover:bg-amber-100"
+            >
+              {isResending ? (
+                <>
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                  Reenviando...
+                </>
+              ) : (
+                <>
+                  <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+                  Reenviar email de verificación
+                </>
+              )}
+            </Button>
+
+            {isResendSuccess && (
+              <span className="text-xs font-medium text-primary-dark">
+                ¡Correo reenviado! Revisá tu casilla.
+              </span>
+            )}
+            {isResendError && (
+              <span className="text-xs font-medium text-red-700">
+                {resendError instanceof VerificationRateLimitError
+                  ? resendError.message
+                  : 'No pudimos reenviar el correo.'}
+              </span>
+            )}
+          </div>
+        </div>
+      )}
+
+      {isError && !isEmailNotVerified && (
         <div
           role="alert"
           className="flex items-start gap-2.5 rounded-input border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"

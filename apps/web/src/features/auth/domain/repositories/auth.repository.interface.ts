@@ -3,6 +3,7 @@ import type { User } from '../entities/user.entity';
 
 export interface AuthSession {
   user: User;
+  emailVerified: boolean;
 }
 
 export interface IAuthRepository {
@@ -10,4 +11,5 @@ export interface IAuthRepository {
   register(input: RegistroVecinoInput): Promise<AuthSession>;
   logout(): Promise<void>;
   getMe(): Promise<User>;
+  sendVerificationEmail(email: string, callbackURL?: string): Promise<void>;
 }
