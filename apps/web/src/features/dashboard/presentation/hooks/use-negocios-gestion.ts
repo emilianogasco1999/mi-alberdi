@@ -1,8 +1,10 @@
 'use client';
 
+import { useState, useTransition } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
+import { ROUTES } from '@/core/config/routes';
 import {
   GuardarNegocioUseCase,
   ListarMisNegociosUseCase,
@@ -39,8 +41,10 @@ export function useRubros() {
 export function useGuardarNegocio(options?: { onSuccess?: () => void }) {
   const queryClient = useQueryClient();
   const router = useRouter();
+  const [isRedirecting, setIsRedirecting] = useState(false);
+  const [isTransitionPending, startTransition] = useTransition();
 
-  return useMutation({
+  const mutation = useMutation({
     mutationFn: (input: GuardarNegocioInput) => guardarNegocio.execute(input),
     onSuccess: async (negocio, { id }) => {
       await Promise.all([
@@ -58,10 +62,14 @@ export function useGuardarNegocio(options?: { onSuccess?: () => void }) {
       if (options?.onSuccess) {
         options.onSuccess();
       } else {
-        router.push('/dashboard');
+        setIsRedirecting(true);
+        startTransition(() => {
+          router.push(ROUTES.dashboard);
+        });
       }
     },
     onError: (error: unknown) => {
+      setIsRedirecting(false);
       // API messages are already user-facing Spanish (file too large, invalid format, rubro...).
       toast.error(
         error instanceof NegocioApiError
@@ -70,4 +78,9 @@ export function useGuardarNegocio(options?: { onSuccess?: () => void }) {
       );
     },
   });
+
+  return {
+    ...mutation,
+    isPending: mutation.isPending || isRedirecting || isTransitionPending,
+  };
 }
