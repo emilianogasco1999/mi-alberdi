@@ -13,6 +13,7 @@ export interface CredencialesGeneradas {
 interface CredencialesModalProps {
   credenciales: CredencialesGeneradas | null;
   onClose: () => void;
+  variant?: 'alta' | 'reset';
 }
 
 type EstadoCopiado = 'idle' | 'copiado' | 'error';
@@ -23,7 +24,12 @@ const COPIADO_TIMEOUT_MS = 2500;
  * Diálogo accesible post-alta. Usa <dialog> nativo (focus trap, cierre con Esc
  * y foco devuelto al elemento previo sin dependencias extra).
  */
-export function CredencialesModal({ credenciales, onClose }: CredencialesModalProps) {
+export function CredencialesModal({
+  credenciales,
+  onClose,
+  variant = 'alta',
+}: CredencialesModalProps) {
+  const esReset = variant === 'reset';
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const descriptionId = useId();
@@ -76,7 +82,7 @@ export function CredencialesModal({ credenciales, onClose }: CredencialesModalPr
         <div className="flex flex-col gap-5">
           <div className="flex flex-col gap-1.5">
             <h2 id={titleId} className="font-display text-xl font-semibold text-primary">
-              Cuenta creada con éxito
+              {esReset ? 'Contraseña temporal generada' : 'Cuenta creada con éxito'}
             </h2>
             <p id={descriptionId} className="text-sm text-ink-soft">
               Compartí estas credenciales con <strong>{credenciales.nombre}</strong> para que
@@ -90,7 +96,9 @@ export function CredencialesModal({ credenciales, onClose }: CredencialesModalPr
               <dd className="break-all font-medium text-ink">{credenciales.email}</dd>
             </div>
             <div className="flex flex-col gap-0.5">
-              <dt className="text-xs font-medium text-muted">Contraseña provisoria</dt>
+              <dt className="text-xs font-medium text-muted">
+                {esReset ? 'Contraseña temporal' : 'Contraseña provisoria'}
+              </dt>
               <dd className="break-all font-mono font-medium text-ink">
                 {credenciales.password}
               </dd>
@@ -99,7 +107,11 @@ export function CredencialesModal({ credenciales, onClose }: CredencialesModalPr
 
           <div className="flex items-start gap-2 rounded-card border border-cream bg-cream-light p-3 text-xs font-medium text-primary">
             <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-            <p>Esta contraseña no volverá a mostrarse</p>
+            <p>
+              {esReset
+                ? 'Esta contraseña no volverá a mostrarse. El usuario deberá cambiarla al iniciar sesión.'
+                : 'Esta contraseña no volverá a mostrarse'}
+            </p>
           </div>
 
           <div className="flex flex-col gap-3">
@@ -109,10 +121,14 @@ export function CredencialesModal({ credenciales, onClose }: CredencialesModalPr
               ) : (
                 <Copy className="h-4 w-4" aria-hidden="true" />
               )}
-              {estadoCopiado === 'copiado' ? '¡Copiado!' : 'Copiar credenciales'}
+              {estadoCopiado === 'copiado'
+                ? '¡Copiado!'
+                : esReset
+                  ? 'Copiar contraseña'
+                  : 'Copiar credenciales'}
             </Button>
             <Button type="button" variant="outline" onClick={handleClose} className="w-full">
-              Cerrar y crear otra
+              {esReset ? 'Cerrar' : 'Cerrar y crear otra'}
             </Button>
           </div>
 
