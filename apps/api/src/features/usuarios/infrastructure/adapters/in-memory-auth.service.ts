@@ -31,6 +31,7 @@ export class InMemoryAuthService implements IAuthService {
       rol: ROLES_USUARIO.COMERCIANTE,
       estado: ESTADOS_CUENTA.ACTIVO,
       puedeProbarPremium: true,
+      debeCambiarContrasena: true,
       creadoEn: new Date().toISOString(),
       actualizadoEn: new Date().toISOString(),
     };

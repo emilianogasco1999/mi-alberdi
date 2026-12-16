@@ -40,6 +40,7 @@ export const usuarioPublicoSchema = z.object({
   rol: rolUsuarioSchema,
   estado: estadoCuentaSchema,
   puedeProbarPremium: z.boolean(),
+  debeCambiarContrasena: z.boolean().optional(),
   creadoEn: z.union([z.date(), z.string()]),
   actualizadoEn: z.union([z.date(), z.string()]),
 });

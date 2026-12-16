@@ -15,6 +15,7 @@ const USER_ALREADY_EXISTS_CODE_PREFIX = 'USER_ALREADY_EXISTS';
 interface BetterAuthExtraFields {
   telefono?: string | null;
   puedeProbarPremium?: boolean | null;
+  debeCambiarContrasena?: boolean | null;
 }
 
 const isDuplicateUserError = (error: unknown): boolean => {
@@ -40,9 +41,11 @@ export class BetterAuthService implements IAuthService {
           // El plugin admin tipa `role` como 'admin' | 'user'; el rol real
           // del sistema se valida en packages/shared (ROLES_USUARIO).
           role: ROLES_USUARIO.COMERCIANTE as never,
-          // El alta administrativa/moderador deja la cuenta verificada sin envío de email.
+          // El alta administrativa/moderador deja la cuenta verificada sin envío de email
+          // y obliga al usuario a definir su propia contraseña en el primer ingreso.
           data: {
             emailVerified: true,
+            debeCambiarContrasena: true,
           },
         },
       });
@@ -60,6 +63,7 @@ export class BetterAuthService implements IAuthService {
         rol: (user.role ?? ROLES_USUARIO.COMERCIANTE) as RolUsuario,
         estado: user.banned ? ESTADOS_CUENTA.SUSPENDIDO : ESTADOS_CUENTA.ACTIVO,
         puedeProbarPremium: user.puedeProbarPremium ?? true,
+        debeCambiarContrasena: Boolean(user.debeCambiarContrasena ?? true),
         creadoEn: user.createdAt,
         actualizadoEn: user.updatedAt,
       };

@@ -1,8 +1,9 @@
 import { Request, Response, NextFunction } from 'express';
 import { fromNodeHeaders } from 'better-auth/node';
 import type { RolUsuario } from '@mi-alberdi/shared';
-import { UnauthorizedError } from '@core/domain/errors/appErrors.js';
+import { createError, UnauthorizedError } from '@core/domain/errors/appErrors.js';
 import { auth } from '@core/infrastructure/auth/better-auth.config.js';
+import { authMessages } from '@features/auth/domain/constants/auth.messages.js';
 
 export interface AuthenticatedUserPayload {
   id: string;
@@ -14,6 +15,7 @@ export interface AuthenticatedUserPayload {
   emailVerified?: boolean;
   telefono?: string | null;
   puedeProbarPremium?: boolean | null;
+  debeCambiarContrasena?: boolean | null;
   createdAt?: Date;
   updatedAt?: Date;
   [key: string]: unknown;
@@ -58,7 +60,20 @@ export const requireAuth = async (
       return next(UnauthorizedError('Token de acceso no proporcionado'));
     }
 
-    const user = sessionData.user;
+    const user = sessionData.user as typeof sessionData.user & {
+      debeCambiarContrasena?: boolean | null;
+    };
+
+    if (user.debeCambiarContrasena) {
+      return next(
+        createError(
+          authMessages.cambioContrasenaObligatorio.message,
+          authMessages.cambioContrasenaObligatorio.statusCode,
+          authMessages.cambioContrasenaObligatorio.code,
+        ),
+      );
+    }
+
     req.user = {
       ...user,
       role: user.role ?? null,
