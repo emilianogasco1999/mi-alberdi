@@ -22,6 +22,8 @@ export function Navbar() {
           <Image
             src={logoNav}
             alt="Mi Alberdi"
+            width={190}
+            height={47}
             className="h-auto w-[130px] sm:w-[190px]"
           />
         </Link>
