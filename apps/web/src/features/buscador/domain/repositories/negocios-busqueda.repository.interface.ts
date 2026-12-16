@@ -5,6 +5,7 @@ export interface BuscarNegociosParams {
   q: string;
   tipo: TipoBusquedaHome;
   page: number;
+  limit?: number;
   signal?: AbortSignal;
 }
 
