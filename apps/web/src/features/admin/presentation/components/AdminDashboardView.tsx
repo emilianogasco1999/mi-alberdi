@@ -5,17 +5,14 @@ import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-  ArrowLeft,
   Briefcase,
   ClipboardCheck,
   ChevronDown,
   LayoutGrid,
-  Loader2,
   Plus,
   Search,
   ShieldCheck,
   Star,
-  Store,
   UserPlus,
 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -39,7 +36,6 @@ import { Pagination } from '@/components/ui/pagination';
 import { ResponsiveModal } from '@/components/ui/responsive-modal';
 import { ScrollableList } from '@/components/ui/scrollable-list';
 import { FormSkeleton, ListRowSkeleton } from '@/components/ui/skeleton';
-import { useLogoutMutation } from '@/features/auth/presentation/mutations/useLogoutMutation';
 import { useUsuariosAdmin } from '../hooks/useUsuariosAdmin';
 import {
   getAllowedTabs,
@@ -48,14 +44,6 @@ import {
   type RolPanelModeracion,
 } from '../../domain/services/admin-tabs';
 import { cn } from '@/lib/utils';
-
-const MisNegocios = dynamic(
-  () =>
-    import('@/features/dashboard/presentation/components/mis-negocios').then(
-      (mod) => mod.MisNegocios,
-    ),
-  { loading: () => <ListRowSkeleton count={3} label="Cargando tus negocios" /> },
-);
 
 const NegocioForm = dynamic(
   () =>
@@ -101,7 +89,6 @@ const SIDEBAR_ITEMS: Readonly<
   activos: { label: 'Negocios activos', icon: LayoutGrid },
   usuarios: { label: 'Usuarios', icon: Star },
   reportes: { label: 'Reportes', icon: ShieldCheck },
-  'mis-negocios': { label: 'Mis negocios', icon: Store },
 };
 
 interface AdminDashboardViewProps {
@@ -132,8 +119,6 @@ export function AdminDashboardView({ nombre, initialTab, rol }: AdminDashboardVi
   );
   const [motivoRechazo, setMotivoRechazo] = useState('');
   const [motivoError, setMotivoError] = useState<string | null>(null);
-
-  const { mutate: logout, isPending: isLoggingOut } = useLogoutMutation();
 
   const verificacionesQuery = useQuery({
     queryKey: ['admin', 'verificaciones', paginaPendientes],
@@ -296,22 +281,6 @@ export function AdminDashboardView({ nombre, initialTab, rol }: AdminDashboardVi
                 );
               })}
             </nav>
-
-            <div className="my-3 border-t border-hairline" />
-
-            <button
-              type="button"
-              disabled={isLoggingOut}
-              onClick={() => logout()}
-              className="flex w-full items-center gap-3 rounded-[10px] px-3.5 py-2.5 text-left text-sm font-medium text-muted transition-colors hover:bg-surface-faint hover:text-ink disabled:opacity-50"
-            >
-              {isLoggingOut ? (
-                <Loader2 className="h-4 w-4 shrink-0 animate-spin" aria-hidden="true" />
-              ) : (
-                <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
-              )}
-              <span>Cerrar sesión</span>
-            </button>
           </aside>
 
           <section className="min-w-0">
@@ -749,13 +718,6 @@ export function AdminDashboardView({ nombre, initialTab, rol }: AdminDashboardVi
                     )}
                   </>
                 )}
-              </div>
-            )}
-
-            {activeTab === 'mis-negocios' && (
-              <div className="space-y-4">
-                <h2 className="text-sm font-semibold text-ink">Mis negocios</h2>
-                <MisNegocios />
               </div>
             )}
           </section>
