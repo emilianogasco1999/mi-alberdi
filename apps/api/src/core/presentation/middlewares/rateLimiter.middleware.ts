@@ -65,3 +65,22 @@ export const verificationEmailRateLimiter = rateLimit({
     },
   },
 });
+
+/**
+ * Solicitud de restablecimiento de contraseña: frena abuso de SMTP y spam desde una misma IP.
+ * Cuenta todos los intentos porque la respuesta es siempre 200 neutra.
+ */
+export const passwordResetRateLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 5,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    ok: false,
+    error: {
+      code: 'AUTH_RATE_LIMIT',
+      message:
+        'Demasiados intentos de recuperación de contraseña. Intentá nuevamente en unos minutos.',
+    },
+  },
+});
