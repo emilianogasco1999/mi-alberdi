@@ -11,6 +11,8 @@ import {
   EmailAlreadyRegisteredError,
   EmailNotVerifiedError,
   InvalidCredentialsError,
+  InvalidResetTokenError,
+  PasswordResetRateLimitError,
   VerificationRateLimitError,
 } from '../../domain/errors/auth.errors';
 import { buildVerificationCallbackUrl } from '../../domain/services/email-verification-state';
@@ -127,6 +129,37 @@ export class AuthRepositoryImpl implements IAuthRepository {
         throw new VerificationRateLimitError();
       }
       throw new AuthServiceError('No se pudo reenviar el correo de verificación.');
+    }
+  }
+
+  async requestPasswordReset(email: string, redirectTo: string): Promise<void> {
+    const { error } = await authClient.requestPasswordReset({
+      email,
+      redirectTo,
+    });
+
+    if (error) {
+      if (error.status === 429 || error.code === 'AUTH_RATE_LIMIT') {
+        throw new PasswordResetRateLimitError();
+      }
+      throw new AuthServiceError('No se pudo procesar la solicitud. Intentá de nuevo en unos minutos.');
+    }
+  }
+
+  async resetPassword(token: string, newPassword: string): Promise<void> {
+    const { error } = await authClient.resetPassword({
+      token,
+      newPassword,
+    });
+
+    if (error) {
+      if (error.status === 429 || error.code === 'AUTH_RATE_LIMIT') {
+        throw new PasswordResetRateLimitError();
+      }
+      if (error.status === 400 || error.code === 'INVALID_TOKEN') {
+        throw new InvalidResetTokenError();
+      }
+      throw new AuthServiceError('No se pudo restablecer la contraseña. Intentá de nuevo.');
     }
   }
 }

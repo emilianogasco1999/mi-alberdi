@@ -32,3 +32,17 @@ export class VerificationRateLimitError extends Error {
     this.name = 'VerificationRateLimitError';
   }
 }
+
+export class InvalidResetTokenError extends Error {
+  constructor() {
+    super('El enlace de recuperación venció, es inválido o ya fue utilizado.');
+    this.name = 'InvalidResetTokenError';
+  }
+}
+
+export class PasswordResetRateLimitError extends Error {
+  constructor() {
+    super('Alcanzaste el límite de solicitudes. Esperá unos minutos antes de volver a intentarlo.');
+    this.name = 'PasswordResetRateLimitError';
+  }
+}

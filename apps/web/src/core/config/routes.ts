@@ -2,8 +2,11 @@
 export const ROUTES = {
   home: '/',
   login: '/login',
+  loginRestablecida: '/login?restablecida=1',
   registro: '/registro',
   verificarEmail: '/verificar-email',
+  olvideContrasena: '/olvide-contrasena',
+  restablecerContrasena: '/restablecer-contrasena',
   perfil: '/perfil',
   planes: '/planes',
   faq: '/faq',
