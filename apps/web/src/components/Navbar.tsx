@@ -9,7 +9,7 @@ import { PendingLink } from '@/components/ui/pending-link';
 import { UserMenu } from '@/components/UserMenu';
 import { useLogoutMutation } from '@/features/auth/presentation/mutations/useLogoutMutation';
 import Image from 'next/image';
-import logoNav from '@/app/assets/logo-nav.png';
+import logoNav from '@/app/assets/Logo-Horizontal-MiAlberdi.svg';
 
 export function Navbar() {
   const user = useAuthStore((state) => state.user);
@@ -23,7 +23,7 @@ export function Navbar() {
             src={logoNav}
             alt="Mi Alberdi"
             width={190}
-            height={46}
+            height={47}
             className="h-auto w-[130px] sm:w-[190px]"
           />
         </Link>
