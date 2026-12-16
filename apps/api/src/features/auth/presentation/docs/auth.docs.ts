@@ -219,4 +219,86 @@
  *         description: Límite de reenvíos excedido (AUTH_RATE_LIMIT)
  */
 
+/**
+ * @openapi
+ * /api/auth/request-password-reset:
+ *   post:
+ *     summary: Solicitar correo de restablecimiento de contraseña (Better Auth)
+ *     description: >
+ *       Envía un correo con el enlace de restablecimiento de contraseña (token de un solo uso con
+ *       expiración de 1 hora). Devuelve siempre una respuesta neutra HTTP 200 exista o no el email.
+ *       Protegido con `passwordResetRateLimiter` (máx. 5 intentos cada 15 min por IP).
+ *     tags: [Auth]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [email]
+ *             properties:
+ *               email:
+ *                 type: string
+ *                 format: email
+ *                 example: vecino@alberdi.com
+ *               redirectTo:
+ *                 type: string
+ *                 example: http://localhost:3000/restablecer-contrasena
+ *     responses:
+ *       200:
+ *         description: Solicitud procesada con respuesta neutra (no revela si el correo existe)
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 status:
+ *                   type: boolean
+ *                   example: true
+ *                 message:
+ *                   type: string
+ *       429:
+ *         description: Límite de solicitudes excedido (AUTH_RATE_LIMIT)
+ */
+
+/**
+ * @openapi
+ * /api/auth/reset-password:
+ *   post:
+ *     summary: Restablecer contraseña mediante token de un solo uso (Better Auth)
+ *     description: >
+ *       Valida y consume el token enviado por correo electrónico (expira en 1 hora, un solo uso)
+ *       y actualiza la contraseña del usuario. Protegido con `authRateLimiter`.
+ *     tags: [Auth]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [newPassword, token]
+ *             properties:
+ *               newPassword:
+ *                 type: string
+ *                 example: PasswordNueva456!
+ *               token:
+ *                 type: string
+ *                 description: Token de un solo uso recibido en el enlace de restablecimiento
+ *     responses:
+ *       200:
+ *         description: Contraseña restablecida exitosamente
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 status:
+ *                   type: boolean
+ *                   example: true
+ *       400:
+ *         description: Token inválido, expirado o ya utilizado (o contraseña inválida)
+ *       429:
+ *         description: Límite de intentos excedido (AUTH_RATE_LIMIT)
+ */
+
 

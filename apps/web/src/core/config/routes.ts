@@ -8,6 +8,14 @@ export const ROUTES = {
   planes: '/planes',
   faq: '/faq',
   quienesSomos: '/quienes-somos',
+  negocios: '/negocios',
+  negociosConFiltros: (q?: string, tipo?: string) => {
+    const params = new URLSearchParams();
+    if (q) params.set('q', q);
+    if (tipo && tipo !== 'todos') params.set('tipo', tipo);
+    const query = params.toString();
+    return query ? `/negocios?${query}` : '/negocios';
+  },
   admin: '/admin',
   adminUsuarios: '/admin/usuarios',
   dashboard: '/dashboard',

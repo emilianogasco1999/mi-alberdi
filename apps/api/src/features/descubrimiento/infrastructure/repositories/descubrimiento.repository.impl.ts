@@ -15,17 +15,7 @@ const formatPrismaTimeToStr = (date?: Date | null): string | null => {
   return date.toISOString().substring(11, 16);
 };
 
-export const checkAbiertoAhora = (
-  horarios: Array<{
-    diaSemana: number;
-    cerrado: boolean;
-    horarioCorrido: boolean;
-    aperturaManana: Date | null;
-    cierreManana: Date | null;
-    aperturaTarde: Date | null;
-    cierreTarde: Date | null;
-  }>,
-): boolean => {
+const getAlberdiAhora = (): { diaActual: number; timeStr: string } => {
   const now = new Date();
   const timeStr = now.toLocaleTimeString('en-GB', {
     timeZone: 'America/Argentina/Tucuman',
@@ -38,7 +28,21 @@ export const checkAbiertoAhora = (
     timeZone: 'America/Argentina/Tucuman',
   });
   const alberdiDate = new Date(`${alberdiDateStr}T12:00:00Z`);
-  const diaActual = alberdiDate.getUTCDay();
+  return { diaActual: alberdiDate.getUTCDay(), timeStr };
+};
+
+export const checkAbiertoAhora = (
+  horarios: Array<{
+    diaSemana: number;
+    cerrado: boolean;
+    horarioCorrido: boolean;
+    aperturaManana: Date | null;
+    cierreManana: Date | null;
+    aperturaTarde: Date | null;
+    cierreTarde: Date | null;
+  }>,
+): boolean => {
+  const { diaActual, timeStr } = getAlberdiAhora();
 
   const horarioHoy = horarios.find((h) => h.diaSemana === diaActual && !h.cerrado);
   if (!horarioHoy) return false;
@@ -147,12 +151,50 @@ export class DescubrimientoRepositoryImpl implements IDescubrimientoRepository {
       if (input.haceEnvios !== undefined) {
         conditions.push(Prisma.sql`n.hace_envios = ${input.haceEnvios}`);
       }
+      if (input.abiertoAhora) {
+        const { diaActual, timeStr } = getAlberdiAhora();
+        conditions.push(Prisma.sql`EXISTS (
+          SELECT 1
+          FROM horarios_negocio h
+          WHERE h.negocio_id = n.id
+            AND h.dia_semana = ${diaActual}
+            AND h.cerrado = false
+            AND (
+              (
+                h.horario_corrido = true
+                AND h.apertura_manana IS NOT NULL
+                AND h.cierre_manana IS NOT NULL
+                AND ${timeStr}::time >= h.apertura_manana
+                AND ${timeStr}::time <= h.cierre_manana
+              )
+              OR (
+                h.horario_corrido = false
+                AND (
+                  (
+                    h.apertura_manana IS NOT NULL
+                    AND h.cierre_manana IS NOT NULL
+                    AND ${timeStr}::time >= h.apertura_manana
+                    AND ${timeStr}::time <= h.cierre_manana
+                  )
+                  OR (
+                    h.apertura_tarde IS NOT NULL
+                    AND h.cierre_tarde IS NOT NULL
+                    AND ${timeStr}::time >= h.apertura_tarde
+                    AND ${timeStr}::time <= h.cierre_tarde
+                  )
+                )
+              )
+            )
+        )`);
+      }
       if (q) {
         const likePattern = `%${escapeLike(q)}%`;
         conditions.push(Prisma.sql`(
           n.search_vector @@ plainto_tsquery('spanish', unaccent(${q})) OR
           unaccent(n.nombre_comercial) ILIKE unaccent(${likePattern}) OR
           unaccent(coalesce(n.descripcion, '')) ILIKE unaccent(${likePattern}) OR
+          unaccent(coalesce(rg.nombre, '')) ILIKE unaccent(${likePattern}) OR
+          to_tsvector('spanish', unaccent(coalesce(rg.nombre, ''))) @@ plainto_tsquery('spanish', unaccent(${q})) OR
           similarity(n.nombre_comercial, ${q}) > 0.2
         )`);
       }
@@ -213,11 +255,6 @@ export class DescubrimientoRepositoryImpl implements IDescubrimientoRepository {
         negocios = detailed
           .map(toItemBusquedaNegocio)
           .sort((a, b) => (orderMap.get(a.id) ?? 0) - (orderMap.get(b.id) ?? 0));
-
-        // Filtrado en memoria si pidieron estrictamente abiertoAhora
-        if (input.abiertoAhora) {
-          negocios = negocios.filter((n) => n.abiertoAhora);
-        }
       }
     }
 

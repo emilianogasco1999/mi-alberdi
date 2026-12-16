@@ -1,8 +1,8 @@
 'use client';
 
-import { useInfiniteQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { BuscarNegociosUseCase } from '../../application/use-cases/buscar-negocios.use-case';
-import type { TipoBusquedaHome } from '../../domain/constants/tipo-busqueda';
+import { LIMITE_RESULTADOS, type TipoBusquedaHome } from '../../domain/constants/tipo-busqueda';
 import { NegociosBusquedaRepositoryImpl } from '../../infrastructure/repositories/negocios-busqueda.repository.impl';
 
 const buscarNegocios = new BuscarNegociosUseCase(new NegociosBusquedaRepositoryImpl());

@@ -15,7 +15,7 @@ export class NegociosBusquedaRepositoryImpl implements INegociosBusquedaReposito
     const params = new URLSearchParams({
       tipo: 'negocios',
       page: String(page),
-      limit: String(LIMITE_RESULTADOS),
+      limit: String(limit ?? LIMITE_RESULTADOS),
     });
     if (q) params.set('q', q);
     if (abierto) params.set('abiertoAhora', 'true');

@@ -6,6 +6,7 @@ export interface BuscarNegociosParams {
   tipo: TipoBusquedaHome;
   abierto?: boolean;
   page: number;
+  limit?: number;
   signal?: AbortSignal;
 }
 

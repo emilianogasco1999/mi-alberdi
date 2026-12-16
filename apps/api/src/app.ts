@@ -7,7 +7,9 @@ import swaggerUi from 'swagger-ui-express';
 import { envs } from '@config/environment.js';
 import { auditContextMiddleware } from '@core/presentation/middlewares/auditContext.middleware.js';
 import {
+  authRateLimiter,
   generalRateLimiter,
+  passwordResetRateLimiter,
   signUpRateLimiter,
   verificationEmailRateLimiter,
 } from '@core/presentation/middlewares/rateLimiter.middleware.js';
@@ -86,6 +88,9 @@ export const createApp = (): Express => {
   // Rutas de Autenticación (Better Auth)
   app.use('/api/auth/sign-up/email', signUpRateLimiter);
   app.use('/api/auth/send-verification-email', verificationEmailRateLimiter);
+  app.use('/api/auth/request-password-reset', passwordResetRateLimiter);
+  app.use('/api/auth/forget-password', passwordResetRateLimiter);
+  app.use('/api/auth/reset-password', authRateLimiter);
   app.all('/api/auth', toNodeHandler(auth));
   app.all('/api/auth/*', toNodeHandler(auth));
   app.use('/api/taxonomia', TaxonomiaRoutes());
