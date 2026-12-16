@@ -22,10 +22,10 @@ export function GrillaSkeleton() {
 }
 
 export function ResultadosNegocios() {
-  const { q, tipo, actualizar } = useBusquedaUrl();
-  const consulta = useBuscarNegocios(q, tipo);
+  const { q, tipo, abierto, actualizar } = useBusquedaUrl();
+  const consulta = useBuscarNegocios(q, tipo, abierto);
 
-  const limpiarFiltros = () => actualizar('', 'todos');
+  const limpiarFiltros = () => actualizar('', 'todos', false);
 
   if (consulta.isPending) return <GrillaSkeleton />;
 
@@ -49,7 +49,12 @@ export function ResultadosNegocios() {
   const total = consulta.data.pages[0]?.paginacion.total ?? 0;
 
   if (negocios.length === 0) {
-    return <ResultadosVacio hayFiltros={q !== '' || tipo !== 'todos'} onLimpiar={limpiarFiltros} />;
+    return (
+      <ResultadosVacio
+        hayFiltros={q !== '' || tipo !== 'todos' || abierto}
+        onLimpiar={limpiarFiltros}
+      />
+    );
   }
 
   return (

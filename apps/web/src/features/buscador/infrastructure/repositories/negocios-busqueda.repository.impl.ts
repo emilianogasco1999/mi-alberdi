@@ -11,13 +11,14 @@ import type {
  * so it needs no CORS and sends no credentials.
  */
 export class NegociosBusquedaRepositoryImpl implements INegociosBusquedaRepository {
-  async buscar({ q, tipo, page, signal }: BuscarNegociosParams): Promise<ResultadoNegocios> {
+  async buscar({ q, tipo, abierto, page, signal }: BuscarNegociosParams): Promise<ResultadoNegocios> {
     const params = new URLSearchParams({
       tipo: 'negocios',
       page: String(page),
       limit: String(LIMITE_RESULTADOS),
     });
     if (q) params.set('q', q);
+    if (abierto) params.set('abiertoAhora', 'true');
 
     const tiposPerfil = TIPOS_PERFIL_POR_TIPO[tipo];
     if (tiposPerfil) params.set('tipoPerfil', tiposPerfil.join(','));
