@@ -28,5 +28,13 @@ export const UsuariosRoutes = (authService?: IAuthService): Router => {
     catchedAsync(controller.crearComerciante),
   );
 
+  // POST /api/admin/usuarios/:id/reset-password
+  router.post(
+    '/:id/reset-password',
+    authMiddleware,
+    requireRole([ROLES_USUARIO.ADMIN, ROLES_USUARIO.MODERADOR]),
+    catchedAsync(controller.resetPasswordTemporal),
+  );
+
   return router;
 };

@@ -160,9 +160,10 @@ model User {
   banned             Boolean?  @default(false)
   banReason          String?   @map("ban_reason")
   banExpires         DateTime? @map("ban_expires")
-  telefono           String?   @db.VarChar(30)
-  puedeProbarPremium Boolean   @default(true) @map("puede_probar_premium")
-  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  telefono              String?   @db.VarChar(30)
+  puedeProbarPremium    Boolean   @default(true) @map("puede_probar_premium")
+  debeCambiarContrasena Boolean   @default(false) @map("debe_cambiar_contrasena")
+  createdAt             DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt          DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   sessions                Session[]

@@ -7,4 +7,5 @@ export interface IAuthService {
   createMerchantUser(
     input: CrearUsuarioComercianteInput,
   ): Promise<UsuarioPublicoDto>;
+  resetPasswordByAdmin(userId: string, newPassword: string): Promise<void>;
 }

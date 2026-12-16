@@ -70,8 +70,17 @@ export const actualizarPerfilSchema = z
 
 export const ActualizarPerfilSchema = actualizarPerfilSchema;
 
+export const resetPasswordAdminResponseSchema = z.object({
+  usuarioId: z.string().min(1),
+  contrasenaTemporal: z.string().min(8),
+  debeCambiarContrasena: z.literal(true),
+});
+
 export type CrearUsuarioComercianteInput = z.infer<
   typeof crearUsuarioComercianteSchema
 >;
 export type ActualizarPerfilInput = z.infer<typeof actualizarPerfilSchema>;
 export type UsuarioPublicoDto = z.infer<typeof usuarioPublicoSchema>;
+export type ResetPasswordAdminResponseDto = z.infer<
+  typeof resetPasswordAdminResponseSchema
+>;

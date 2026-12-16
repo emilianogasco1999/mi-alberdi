@@ -4,6 +4,7 @@ import type {
 } from '@mi-alberdi/shared';
 import { ROLES_USUARIO, ESTADOS_CUENTA } from '@mi-alberdi/shared';
 import type { IAuthService } from '../../domain/ports/auth.service.port.js';
+import { UsuarioNoEncontradoException } from '../../domain/exceptions/usuario-no-encontrado.exception.js';
 import { UsuarioYaExisteException } from '../../domain/exceptions/usuario-ya-existe.exception.js';
 
 export class InMemoryAuthService implements IAuthService {
@@ -37,6 +38,13 @@ export class InMemoryAuthService implements IAuthService {
 
     this.users.push(newUser);
     return newUser;
+  }
+
+  async resetPasswordByAdmin(userId: string): Promise<void> {
+    const exists = this.users.some((u) => u.id === userId);
+    if (!exists) {
+      throw new UsuarioNoEncontradoException();
+    }
   }
 
   seedUser(user: UsuarioPublicoDto): void {
