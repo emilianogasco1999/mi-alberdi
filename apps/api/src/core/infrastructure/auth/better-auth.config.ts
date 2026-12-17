@@ -7,6 +7,7 @@ import { getEmailService } from '../email/email.provider.js';
 import { buildVerificationEmail } from '../email/verification-email.template.js';
 import { buildWelcomeEmail } from '../email/welcome-email.template.js';
 import { buildPasswordResetEmail } from '../email/password-reset-email.template.js';
+import { buildPasswordChangedEmail } from '../email/password-changed-email.template.js';
 import { buildAdminNuevoUsuarioEmail } from '../email/admin-alert-email.templates.js';
 import {
   resolveAdminAlertRecipients,
@@ -186,11 +187,17 @@ export const auth = betterAuth({
         data: { debeCambiarContrasena: false },
       });
 
-      // Sincroniza el DTO devuelto por /change-password para que no retorne el valor previo (true)
-      const returned = ctx.context.returned as { user?: Record<string, unknown> } | undefined;
-      if (returned && typeof returned === 'object' && returned.user) {
-        returned.user.debeCambiarContrasena = false;
-      }
+      const emailPayload = buildPasswordChangedEmail({
+        to: user.email,
+        nombre: user.name,
+        profileUrl: `${getAppExploreUrl()}/perfil`,
+      });
+
+      void getEmailService()
+        .sendEmail(emailPayload)
+        .catch((error: unknown) => {
+          console.error('[PasswordChanged] Error enviando aviso de cambio de contraseña:', error);
+        });
     }),
   },
 });

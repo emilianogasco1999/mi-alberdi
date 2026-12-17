@@ -1,5 +1,6 @@
 import type {
   ActualizarPerfilInput,
+  CambiarContrasenaInput,
   CrearUsuarioComercianteInput,
   ResetPasswordAdminResponseDto,
   UsuarioPublicoDto,
@@ -7,6 +8,7 @@ import type {
 
 export type {
   ActualizarPerfilInput,
+  CambiarContrasenaInput,
   CrearUsuarioComercianteInput,
   ResetPasswordAdminResponseDto,
   UsuarioPublicoDto,

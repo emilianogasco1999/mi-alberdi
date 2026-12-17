@@ -1,12 +1,15 @@
-import { ExternalLink, Facebook, Instagram, MapPin } from 'lucide-react';
+import { Facebook, Globe, Instagram, Mail, MapPin, Video } from 'lucide-react';
 import type { UbicacionPublicaDTO } from '@mi-alberdi/shared';
 import { buildMapsEmbedUrl } from '../../domain/services/contacto';
 
 interface UbicacionRedesCardProps {
   ubicacion: UbicacionPublicaDTO | undefined;
   mapsUrl: string | null;
+  emailContacto?: string | null;
   instagramUrl: string | null;
   facebookUrl: string | null;
+  tiktokUrl?: string | null;
+  sitioWebUrl?: string | null;
 }
 
 const ENLACE_SOCIAL =
@@ -15,12 +18,31 @@ const ENLACE_SOCIAL =
 export function UbicacionRedesCard({
   ubicacion,
   mapsUrl,
+  emailContacto,
   instagramUrl,
   facebookUrl,
+  tiktokUrl,
+  sitioWebUrl,
 }: UbicacionRedesCardProps) {
-  const embedUrl = buildMapsEmbedUrl(ubicacion);
+  const enlaces = [
+    instagramUrl && { label: 'Instagram', href: instagramUrl, icon: Instagram, external: true },
+    facebookUrl && { label: 'Facebook', href: facebookUrl, icon: Facebook, external: true },
+    tiktokUrl && { label: 'TikTok', href: tiktokUrl, icon: Video, external: true },
+    sitioWebUrl && { label: 'Sitio web', href: sitioWebUrl, icon: Globe, external: true },
+    emailContacto && {
+      label: emailContacto,
+      href: `mailto:${emailContacto}`,
+      icon: Mail,
+      external: false,
+    },
+  ].filter(Boolean) as Array<{
+    label: string;
+    href: string;
+    icon: typeof Instagram;
+    external: boolean;
+  }>;
 
-  if (!embedUrl && !instagramUrl && !facebookUrl) return null;
+  if (!ubicacion && enlaces.length === 0) return null;
 
   return (
     <section
@@ -73,22 +95,21 @@ export function UbicacionRedesCard({
         </div>
       )}
 
-      {(instagramUrl || facebookUrl) && (
+      {enlaces.length > 0 && (
         <div
-          className={`mt-4 grid gap-3 ${instagramUrl && facebookUrl ? 'grid-cols-2' : 'grid-cols-1'}`}
+          className={`mt-4 grid gap-3 ${enlaces.length > 1 ? 'grid-cols-2' : 'grid-cols-1'}`}
         >
-          {instagramUrl && (
-            <a href={instagramUrl} target="_blank" rel="noopener noreferrer" className={ENLACE_SOCIAL}>
-              <Instagram className="h-4 w-4" aria-hidden="true" />
-              Instagram
+          {enlaces.map(({ label, href, icon: Icon, external }) => (
+            <a
+              key={label}
+              href={href}
+              {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+              className={`${ENLACE_SOCIAL} px-3`}
+            >
+              <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span className="truncate">{label}</span>
             </a>
-          )}
-          {facebookUrl && (
-            <a href={facebookUrl} target="_blank" rel="noopener noreferrer" className={ENLACE_SOCIAL}>
-              <Facebook className="h-4 w-4" aria-hidden="true" />
-              Facebook
-            </a>
-          )}
+          ))}
         </div>
       )}
     </section>

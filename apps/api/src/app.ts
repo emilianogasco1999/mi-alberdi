@@ -91,6 +91,7 @@ export const createApp = (): Express => {
   app.use('/api/auth/request-password-reset', passwordResetRateLimiter);
   app.use('/api/auth/forget-password', passwordResetRateLimiter);
   app.use('/api/auth/reset-password', authRateLimiter);
+  app.use('/api/auth/change-password', authRateLimiter);
   app.all('/api/auth', toNodeHandler(auth));
   app.all('/api/auth/*', toNodeHandler(auth));
   app.use('/api/taxonomia', TaxonomiaRoutes());

@@ -47,10 +47,23 @@ export class NegociosGestionRepositoryImpl implements INegociosGestionRepository
     formData.append('telefono', values.telefono);
     formData.append('direccion', values.direccion);
 
-    // When editing, an empty description is sent so it can be cleared; optional fields that
-    // are blank are otherwise omitted.
+    // When editing, empty optional fields are sent as '' so the API clears them to null.
     if (values.descripcion || id) formData.append('descripcion', values.descripcion ?? '');
-    if (values.instagram) formData.append('instagram', values.instagram);
+    if (values.instagram || id) formData.append('instagram', values.instagram ?? '');
+    if (values.telefonoLinea || id) formData.append('telefonoLinea', values.telefonoLinea ?? '');
+    if (values.emailContacto || id) formData.append('emailContacto', values.emailContacto ?? '');
+    if (values.facebookUrl || id) formData.append('facebookUrl', values.facebookUrl ?? '');
+    if (values.tiktokHandle || id) formData.append('tiktokHandle', values.tiktokHandle ?? '');
+    if (values.sitioWebUrl || id) formData.append('sitioWebUrl', values.sitioWebUrl ?? '');
+
+    formData.append('mostrarWhatsapp', String(values.mostrarWhatsapp));
+    formData.append('mostrarTelefono', String(values.mostrarTelefono));
+    formData.append('mostrarEmail', String(values.mostrarEmail));
+    formData.append('mostrarInstagram', String(values.mostrarInstagram));
+    formData.append('mostrarFacebook', String(values.mostrarFacebook));
+    formData.append('mostrarTiktok', String(values.mostrarTiktok));
+    formData.append('mostrarSitioWeb', String(values.mostrarSitioWeb));
+
     if (!id && values.propietarioId) formData.append('propietarioId', values.propietarioId);
     if (logo) formData.append('logo', logo);
     if (banner) formData.append('banner', banner);
