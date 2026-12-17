@@ -12,4 +12,6 @@ export interface IAuthRepository {
   logout(): Promise<void>;
   getMe(): Promise<User>;
   sendVerificationEmail(email: string, callbackURL?: string): Promise<void>;
+  requestPasswordReset(email: string, redirectTo: string): Promise<void>;
+  resetPassword(token: string, newPassword: string): Promise<void>;
 }

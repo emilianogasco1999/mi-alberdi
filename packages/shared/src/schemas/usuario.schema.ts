@@ -40,6 +40,7 @@ export const usuarioPublicoSchema = z.object({
   rol: rolUsuarioSchema,
   estado: estadoCuentaSchema,
   puedeProbarPremium: z.boolean(),
+  debeCambiarContrasena: z.boolean().optional(),
   creadoEn: z.union([z.date(), z.string()]),
   actualizadoEn: z.union([z.date(), z.string()]),
 });
@@ -70,16 +71,38 @@ export const actualizarPerfilSchema = z
 
 export const ActualizarPerfilSchema = actualizarPerfilSchema;
 
-export const resetPasswordAdminResponseSchema = z.object({
-  usuarioId: z.string().min(1),
-  contrasenaTemporal: z.string().min(8),
-  debeCambiarContrasena: z.literal(true),
-});
+export const cambiarContrasenaSchema = z
+  .object({
+    currentPassword: z
+      .string({ required_error: 'Ingresá tu contraseña actual.' })
+      .min(1, 'Ingresá tu contraseña actual.'),
+    newPassword: z
+      .string({ required_error: USUARIOS_MESSAGES.VALIDACION.PASSWORD_REQUERIDO })
+      .min(8, USUARIOS_MESSAGES.VALIDACION.PASSWORD_MIN)
+      .regex(
+        PASSWORD_COMPLEXITY_REGEX,
+        USUARIOS_MESSAGES.VALIDACION.PASSWORD_COMPLEJIDAD
+      ),
+    confirmPassword: z
+      .string({ required_error: 'Confirmá tu nueva contraseña.' })
+      .min(1, 'Confirmá tu nueva contraseña.'),
+  })
+  .refine((data) => data.newPassword !== data.currentPassword, {
+    message: 'La nueva contraseña no puede ser igual a la actual.',
+    path: ['newPassword'],
+  })
+  .refine((data) => data.newPassword === data.confirmPassword, {
+    message: 'Las contraseñas no coinciden.',
+    path: ['confirmPassword'],
+  });
+
+export const CambiarContrasenaSchema = cambiarContrasenaSchema;
 
 export type CrearUsuarioComercianteInput = z.infer<
   typeof crearUsuarioComercianteSchema
 >;
 export type ActualizarPerfilInput = z.infer<typeof actualizarPerfilSchema>;
+export type CambiarContrasenaInput = z.infer<typeof cambiarContrasenaSchema>;
 export type UsuarioPublicoDto = z.infer<typeof usuarioPublicoSchema>;
 export type ResetPasswordAdminResponseDto = z.infer<
   typeof resetPasswordAdminResponseSchema

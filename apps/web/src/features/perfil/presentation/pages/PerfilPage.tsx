@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { usePerfil } from '../hooks/usePerfil';
 import { PerfilForm } from '../components/PerfilForm';
 import { PerfilHeader } from '../components/PerfilHeader';
+import { CambiarContrasenaForm } from '../components/CambiarContrasenaForm';
 
 export function PerfilPage() {
   const router = useRouter();
@@ -61,6 +62,7 @@ export function PerfilPage() {
         <Breadcrumb items={[{ label: 'Inicio', href: '/' }, { label: 'Mi Perfil' }]} />
         <PerfilHeader perfil={perfil} />
         <PerfilForm perfil={perfil} />
+        <CambiarContrasenaForm />
       </div>
     </section>
   );

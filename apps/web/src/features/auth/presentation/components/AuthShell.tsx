@@ -5,7 +5,7 @@ import logo from '@/app/assets/Logotipo-MiAlberdi.svg';
 import { AuthTabs, type AuthTab } from './AuthTabs';
 
 interface AuthShellProps {
-  activeTab: AuthTab;
+  activeTab?: AuthTab;
   title: string;
   subtitle: string;
   children: React.ReactNode;
@@ -51,7 +51,7 @@ export function AuthShell({ activeTab, title, subtitle, children }: AuthShellPro
 
       <main className="flex flex-1 items-center justify-center px-4 py-10 sm:px-8">
         <div className="w-full max-w-md space-y-6">
-          <AuthTabs active={activeTab} />
+          {activeTab && <AuthTabs active={activeTab} />}
 
           <div className="space-y-1">
             <h1 className="font-display text-2xl font-semibold text-ink">{title}</h1>

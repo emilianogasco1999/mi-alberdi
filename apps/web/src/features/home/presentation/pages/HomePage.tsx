@@ -73,8 +73,8 @@ export function HomePage() {
           </p>
         </div>
 
-        <Suspense fallback={<GrillaSkeleton />}>
-          <ResultadosNegocios />
+        <Suspense fallback={<GrillaSkeleton cantidad={6} />}>
+          <ResultadosNegocios modo="home" />
         </Suspense>
       </section>
 

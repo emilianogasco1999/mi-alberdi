@@ -1,13 +1,22 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Loader2 } from 'lucide-react';
 import type { NegocioResponseDto } from '@mi-alberdi/shared';
 import { InputField } from '@/components/Form/InputField';
 import { Button } from '@/components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { FieldGroup } from '@/components/ui/field';
 import { useAuthStore } from '@/core/store/auth.store';
 import { useUsuariosAdmin } from '@/features/admin/presentation/hooks/useUsuariosAdmin';
@@ -15,6 +24,7 @@ import { cn } from '@/lib/utils';
 import { TIPOS_PERFIL_FORM } from '../../domain/constants/negocio-form';
 import { negocioFormSchema, type NegocioFormValues } from '../../domain/schemas/negocio-form.schema';
 import { useGuardarNegocio, useRubros } from '../hooks/use-negocios-gestion';
+import { ContactoVisibilidadSection } from './contacto-visibilidad-section';
 import { ImagenDropzone } from './imagen-dropzone';
 
 interface NegocioFormProps {
@@ -26,6 +36,8 @@ interface NegocioFormProps {
   onSuccess?: () => void;
   /** Optional callback for modal cancel button. */
   onCancel?: () => void;
+  /** Notifies parent when the form has unsaved edits. */
+  onDirtyChange?: (dirty: boolean) => void;
 }
 
 const CAMPO =
@@ -45,7 +57,9 @@ export function NegocioForm({
   initialPropietarioId,
   onSuccess,
   onCancel,
+  onDirtyChange,
 }: NegocioFormProps) {
+  const router = useRouter();
   const esEdicion = Boolean(negocio);
   const esModal = Boolean(onSuccess || onCancel);
   const rol = useAuthStore((state) => state.user?.rol);
@@ -56,12 +70,15 @@ export function NegocioForm({
   const usuariosAdmin = useUsuariosAdmin(esAdminCrear, { pagina: 1, limite: 50 });
   const [logo, setLogo] = useState<File | null>(null);
   const [banner, setBanner] = useState<File | null>(null);
+  const [confirmarSalirAbierto, setConfirmarSalirAbierto] = useState(false);
 
   const {
     register,
     handleSubmit,
     setError,
-    formState: { errors },
+    watch,
+    setValue,
+    formState: { errors, isDirty, isSubmitSuccessful },
   } = useForm<NegocioFormValues>({
     resolver: zodResolver(negocioFormSchema),
     defaultValues: {
@@ -69,12 +86,63 @@ export function NegocioForm({
       tipoPerfil: negocio?.tipoPerfil,
       rubroPrincipalId: negocio?.rubroPrincipalId ?? '',
       telefono: negocio?.telefono ?? '',
+      telefonoLinea: negocio?.telefonoLinea ?? '',
+      emailContacto: negocio?.emailContacto ?? '',
       direccion: negocio?.direccion ?? '',
       descripcion: negocio?.descripcion ?? '',
       instagram: negocio?.instagram ?? '',
+      facebookUrl: negocio?.facebookUrl ?? '',
+      tiktokHandle: negocio?.tiktokHandle ?? '',
+      sitioWebUrl: negocio?.sitioWebUrl ?? '',
+      mostrarWhatsapp: negocio?.mostrarWhatsapp ?? true,
+      mostrarTelefono: negocio?.mostrarTelefono ?? true,
+      mostrarEmail: negocio?.mostrarEmail ?? true,
+      mostrarInstagram: negocio?.mostrarInstagram ?? true,
+      mostrarFacebook: negocio?.mostrarFacebook ?? true,
+      mostrarTiktok: negocio?.mostrarTiktok ?? true,
+      mostrarSitioWeb: negocio?.mostrarSitioWeb ?? true,
       propietarioId: initialPropietarioId ?? '',
     },
   });
+
+  const hayCambiosSinGuardar = (isDirty || Boolean(logo) || Boolean(banner)) && !isSubmitSuccessful;
+
+  useEffect(() => {
+    onDirtyChange?.(hayCambiosSinGuardar);
+  }, [hayCambiosSinGuardar, onDirtyChange]);
+
+  useEffect(() => {
+    if (!hayCambiosSinGuardar) return;
+
+    const handleBeforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = '';
+    };
+
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, [hayCambiosSinGuardar]);
+
+  const intentarCancelar = () => {
+    if (hayCambiosSinGuardar) {
+      setConfirmarSalirAbierto(true);
+      return;
+    }
+    if (onCancel) {
+      onCancel();
+    } else {
+      router.push(rutaCancelar);
+    }
+  };
+
+  const confirmarDescartar = () => {
+    setConfirmarSalirAbierto(false);
+    if (onCancel) {
+      onCancel();
+    } else {
+      router.push(rutaCancelar);
+    }
+  };
 
   const onSubmit = (values: NegocioFormValues) => {
     if (esAdminCrear && !values.propietarioId?.trim()) {
@@ -202,24 +270,13 @@ export function NegocioForm({
           <MensajeError id="rubro-error" mensaje={errors.rubroPrincipalId?.message} />
         </div>
 
-        <div className="grid gap-6 sm:grid-cols-2">
-          <InputField
-            label="Teléfono de contacto"
-            type="tel"
-            inputMode="tel"
-            placeholder="+54 9 381 555 1234"
-            hint="Los vecinos te escriben por WhatsApp a este número."
-            error={errors.telefono?.message}
-            {...register('telefono')}
-          />
-          <InputField
-            label="Instagram (opcional)"
-            placeholder="@tunegocio"
-            autoComplete="off"
-            error={errors.instagram?.message}
-            {...register('instagram')}
-          />
-        </div>
+        <ContactoVisibilidadSection
+          register={register}
+          watch={watch}
+          setValue={setValue}
+          errors={errors}
+          esEdicion={esEdicion}
+        />
 
         <InputField
           label="Dirección"
@@ -285,7 +342,7 @@ export function NegocioForm({
               type="button"
               variant="outline"
               disabled={isPending}
-              onClick={onCancel}
+              onClick={intentarCancelar}
               className="w-full"
             >
               Cancelar
@@ -306,13 +363,38 @@ export function NegocioForm({
               'Publicar negocio'
             )}
           </Button>
-          <Button asChild variant="outline">
-            <Link href={rutaCancelar} aria-disabled={isPending}>
-              Cancelar
-            </Link>
+          <Button type="button" variant="outline" disabled={isPending} onClick={intentarCancelar}>
+            Cancelar
           </Button>
         </div>
       )}
+
+      <Dialog open={confirmarSalirAbierto} onOpenChange={setConfirmarSalirAbierto}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Tenés cambios sin guardar</DialogTitle>
+            <DialogDescription>
+              Si salís ahora, se van a descartar las modificaciones que hiciste en el negocio.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setConfirmarSalirAbierto(false)}
+            >
+              Seguir editando
+            </Button>
+            <Button
+              type="button"
+              onClick={confirmarDescartar}
+              className="bg-red-600 text-white hover:bg-red-700"
+            >
+              Descartar cambios
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </form>
   );
 }
