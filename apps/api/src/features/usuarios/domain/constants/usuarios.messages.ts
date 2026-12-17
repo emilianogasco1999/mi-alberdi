@@ -23,4 +23,8 @@ export const usuariosMessages = {
     statusCode: 404,
     message: 'Usuario no encontrado',
   },
+  resetPasswordExitoso: {
+    statusCode: 200,
+    message: 'Contraseña temporal generada exitosamente',
+  },
 } as const;

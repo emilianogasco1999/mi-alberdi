@@ -219,4 +219,138 @@
  *         description: Límite de reenvíos excedido (AUTH_RATE_LIMIT)
  */
 
+/**
+ * @openapi
+ * /api/auth/request-password-reset:
+ *   post:
+ *     summary: Solicitar correo de restablecimiento de contraseña (Better Auth)
+ *     description: >
+ *       Envía un correo con el enlace de restablecimiento de contraseña (token de un solo uso con
+ *       expiración de 1 hora). Devuelve siempre una respuesta neutra HTTP 200 exista o no el email.
+ *       Protegido con `passwordResetRateLimiter` (máx. 5 intentos cada 15 min por IP).
+ *     tags: [Auth]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [email]
+ *             properties:
+ *               email:
+ *                 type: string
+ *                 format: email
+ *                 example: vecino@alberdi.com
+ *               redirectTo:
+ *                 type: string
+ *                 example: http://localhost:3000/restablecer-contrasena
+ *     responses:
+ *       200:
+ *         description: Solicitud procesada con respuesta neutra (no revela si el correo existe)
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 status:
+ *                   type: boolean
+ *                   example: true
+ *                 message:
+ *                   type: string
+ *       429:
+ *         description: Límite de solicitudes excedido (AUTH_RATE_LIMIT)
+ */
+
+/**
+ * @openapi
+ * /api/auth/reset-password:
+ *   post:
+ *     summary: Restablecer contraseña mediante token de un solo uso (Better Auth)
+ *     description: >
+ *       Valida y consume el token enviado por correo electrónico (expira en 1 hora, un solo uso)
+ *       y actualiza la contraseña del usuario. Protegido con `authRateLimiter`.
+ *     tags: [Auth]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [newPassword, token]
+ *             properties:
+ *               newPassword:
+ *                 type: string
+ *                 example: PasswordNueva456!
+ *               token:
+ *                 type: string
+ *                 description: Token de un solo uso recibido en el enlace de restablecimiento
+ *     responses:
+ *       200:
+ *         description: Contraseña restablecida exitosamente
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 status:
+ *                   type: boolean
+ *                   example: true
+ *       400:
+ *         description: Token inválido, expirado o ya utilizado (o contraseña inválida)
+ *       429:
+ *         description: Límite de intentos excedido (AUTH_RATE_LIMIT)
+ */
+
+/**
+ * @openapi
+ * /api/auth/change-password:
+ *   post:
+ *     summary: Cambiar contraseña del usuario autenticado (Better Auth)
+ *     description: >
+ *       Permite al usuario autenticado cambiar su contraseña validando la contraseña actual.
+ *       Opcionalmente revoca todas las demás sesiones activas (`revokeOtherSessions: true`).
+ *       Además limpia la marca `debeCambiarContrasena` a `false` si estaba activa.
+ *     tags: [Auth]
+ *     security:
+ *       - bearerAuth: []
+ *       - cookieAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [currentPassword, newPassword]
+ *             properties:
+ *               currentPassword:
+ *                 type: string
+ *                 example: PasswordActual123!
+ *               newPassword:
+ *                 type: string
+ *                 example: PasswordNueva456!
+ *               revokeOtherSessions:
+ *                 type: boolean
+ *                 default: false
+ *                 description: Si es true, cierra todas las demás sesiones activas del usuario
+ *     responses:
+ *       200:
+ *         description: Contraseña actualizada exitosamente
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 token:
+ *                   type: string
+ *                   nullable: true
+ *                 user:
+ *                   type: object
+ *       400:
+ *         description: Contraseña actual incorrecta o nueva contraseña inválida
+ *       401:
+ *         description: No autenticado / Sesión inválida
+ *       429:
+ *         description: Demasiados intentos fallidos (AUTH_RATE_LIMIT)
+ */
+
 

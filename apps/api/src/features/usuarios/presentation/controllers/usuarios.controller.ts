@@ -4,6 +4,7 @@ import { prisma } from '@core/infrastructure/database/prisma.service.js';
 import { response } from '@core/presentation/utils/response.js';
 import { usuariosMessages } from '../../domain/constants/usuarios.messages.js';
 import { CrearUsuarioComercianteUseCase } from '../../application/use-cases/crear-usuario-comerciante.use-case.js';
+import { ResetPasswordAdminUseCase } from '../../application/use-cases/reset-password-admin.use-case.js';
 import { BetterAuthService } from '../../infrastructure/adapters/better-auth-auth.service.js';
 import type { IAuthService } from '../../domain/ports/auth.service.port.js';
 
@@ -15,10 +16,12 @@ const listarUsuariosQuerySchema = z.object({
 
 export class UsuariosController {
   private readonly useCase: CrearUsuarioComercianteUseCase;
+  private readonly resetPasswordUseCase: ResetPasswordAdminUseCase;
 
   constructor(authService?: IAuthService) {
     const service = authService ?? new BetterAuthService();
     this.useCase = new CrearUsuarioComercianteUseCase(service);
+    this.resetPasswordUseCase = new ResetPasswordAdminUseCase(service);
   }
 
   listarUsuarios = async (req: Request, res: Response): Promise<void> => {
@@ -88,6 +91,17 @@ export class UsuariosController {
       usuariosMessages.crearExitoso.statusCode,
       usuariosMessages.crearExitoso.message,
       usuario,
+    );
+  };
+
+  resetPasswordTemporal = async (req: Request, res: Response): Promise<void> => {
+    const userId = String(req.params.id ?? '').trim();
+    const result = await this.resetPasswordUseCase.execute(userId);
+    response(
+      res,
+      usuariosMessages.resetPasswordExitoso.statusCode,
+      usuariosMessages.resetPasswordExitoso.message,
+      result,
     );
   };
 }

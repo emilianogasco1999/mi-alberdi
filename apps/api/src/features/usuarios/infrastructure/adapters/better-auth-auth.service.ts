@@ -7,7 +7,9 @@ import {
   type UsuarioPublicoDto,
 } from '@mi-alberdi/shared';
 import { auth } from '@core/infrastructure/auth/better-auth.config.js';
+import { prisma } from '@core/infrastructure/database/prisma.service.js';
 import type { IAuthService } from '../../domain/ports/auth.service.port.js';
+import { UsuarioNoEncontradoException } from '../../domain/exceptions/usuario-no-encontrado.exception.js';
 import { UsuarioYaExisteException } from '../../domain/exceptions/usuario-ya-existe.exception.js';
 
 const USER_ALREADY_EXISTS_CODE_PREFIX = 'USER_ALREADY_EXISTS';
@@ -15,6 +17,7 @@ const USER_ALREADY_EXISTS_CODE_PREFIX = 'USER_ALREADY_EXISTS';
 interface BetterAuthExtraFields {
   telefono?: string | null;
   puedeProbarPremium?: boolean | null;
+  debeCambiarContrasena?: boolean | null;
 }
 
 const isDuplicateUserError = (error: unknown): boolean => {
@@ -40,9 +43,11 @@ export class BetterAuthService implements IAuthService {
           // El plugin admin tipa `role` como 'admin' | 'user'; el rol real
           // del sistema se valida en packages/shared (ROLES_USUARIO).
           role: ROLES_USUARIO.COMERCIANTE as never,
-          // El alta administrativa/moderador deja la cuenta verificada sin envío de email.
+          // El alta administrativa/moderador deja la cuenta verificada sin envío de email
+          // y obliga al usuario a definir su propia contraseña en el primer ingreso.
           data: {
             emailVerified: true,
+            debeCambiarContrasena: true,
           },
         },
       });
@@ -60,6 +65,7 @@ export class BetterAuthService implements IAuthService {
         rol: (user.role ?? ROLES_USUARIO.COMERCIANTE) as RolUsuario,
         estado: user.banned ? ESTADOS_CUENTA.SUSPENDIDO : ESTADOS_CUENTA.ACTIVO,
         puedeProbarPremium: user.puedeProbarPremium ?? true,
+        debeCambiarContrasena: Boolean(user.debeCambiarContrasena ?? true),
         creadoEn: user.createdAt,
         actualizadoEn: user.updatedAt,
       };
@@ -69,5 +75,33 @@ export class BetterAuthService implements IAuthService {
       }
       throw error;
     }
+  }
+
+  async resetPasswordByAdmin(userId: string, newPassword: string): Promise<void> {
+    const existing = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { id: true },
+    });
+
+    if (!existing) {
+      throw new UsuarioNoEncontradoException();
+    }
+
+    const ctx = await auth.$context;
+    const hashedPassword = await ctx.password.hash(newPassword);
+
+    await prisma.$transaction([
+      prisma.account.updateMany({
+        where: { userId, providerId: 'credential' },
+        data: { password: hashedPassword },
+      }),
+      prisma.session.deleteMany({
+        where: { userId },
+      }),
+      prisma.user.update({
+        where: { id: userId },
+        data: { debeCambiarContrasena: true },
+      }),
+    ]);
   }
 }

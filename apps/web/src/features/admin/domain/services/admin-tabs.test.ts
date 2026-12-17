@@ -10,11 +10,10 @@ describe('getAllowedTabs', () => {
       'activos',
       'usuarios',
       'reportes',
-      'mis-negocios',
     ]);
   });
 
-  it('moderador solo ve secciones de moderación (sin usuarios ni mis-negocios)', () => {
+  it('moderador solo ve secciones de moderación (sin usuarios ni activos)', () => {
     assert.deepEqual(getAllowedTabs('moderador'), ['revision', 'pendientes', 'reportes']);
   });
 });
@@ -27,7 +26,7 @@ describe('resolveActiveTab', () => {
 
   it('moderador que pide una pestaña oculta cae en la primera permitida', () => {
     assert.equal(resolveActiveTab('usuarios', 'moderador'), 'revision');
-    assert.equal(resolveActiveTab('mis-negocios', 'moderador'), 'revision');
+    assert.equal(resolveActiveTab('activos', 'moderador'), 'revision');
   });
 
   it('sin pestaña pedida usa "pendientes" (comportamiento previo del admin)', () => {

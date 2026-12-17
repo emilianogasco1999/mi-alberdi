@@ -1,8 +1,10 @@
 'use client';
 
-import { AlertCircle, Loader2, MailWarning, RefreshCw } from 'lucide-react';
+import Link from 'next/link';
+import { AlertCircle, CheckCircle2, Loader2, MailWarning, RefreshCw } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { ROUTES } from '@/core/config/routes';
 import { InputField } from '@/components/Form/InputField';
 import { PasswordField } from '@/components/Form/PasswordField';
 import { Button } from '@/components/ui/button';
@@ -21,9 +23,10 @@ const GENERIC_ERROR_MESSAGE = 'No pudimos iniciar sesión. Intentá de nuevo en 
 
 interface LoginFormProps {
   returnUrl?: string | null;
+  passwordResetSuccess?: boolean;
 }
 
-export function LoginForm({ returnUrl }: LoginFormProps) {
+export function LoginForm({ returnUrl, passwordResetSuccess }: LoginFormProps) {
   const { mutate: login, isPending, isError, error: loginError } = useLoginMutation({ returnUrl });
   const {
     mutate: resendVerification,
@@ -66,6 +69,16 @@ export function LoginForm({ returnUrl }: LoginFormProps) {
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="w-full space-y-4">
+      {passwordResetSuccess && (
+        <div
+          role="status"
+          className="flex items-start gap-2.5 rounded-input border border-primary/25 bg-primary/5 px-4 py-3 text-sm text-primary-dark"
+        >
+          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+          <p>Tu contraseña se actualizó correctamente. Ya podés ingresar con tu nueva clave.</p>
+        </div>
+      )}
+
       {isError && isEmailNotVerified && (
         <div
           role="alert"
@@ -146,6 +159,15 @@ export function LoginForm({ returnUrl }: LoginFormProps) {
           error={errors.password?.message}
           {...register('password')}
         />
+
+        <div className="flex justify-end">
+          <Link
+            href={ROUTES.olvideContrasena}
+            className="text-xs font-medium text-primary hover:underline"
+          >
+            ¿Olvidaste tu contraseña?
+          </Link>
+        </div>
 
         <Button type="submit" disabled={isPending} className="w-full">
           {isPending ? (

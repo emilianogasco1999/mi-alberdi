@@ -1,6 +1,6 @@
 import Image from 'next/image';
 import Link from 'next/link';
-import logo from '@/app/assets/logo.png';
+import logo from '@/app/assets/Logotipo-MiAlberdi.svg';
 
 const EXPLORAR_LINKS = [
   { href: '/#rubros', label: 'Todos los rubros' },
@@ -30,11 +30,11 @@ export function Footer() {
               <Image
                 src={logo}
                 alt="Mi Alberdi"
-                width={36}
-                height={36}
-                className="rounded-chip"
+                width={56}
+                height={57}
+                className="h-auto w-[56px] rounded-chip"
               />
-              <span className="font-display text-xl font-bold text-white">Mi Alberdi</span>
+              <span className="font-display text-3xl font-bold text-white">Mi Alberdi</span>
             </Link>
             <p className="mt-4 max-w-xs text-xs leading-relaxed text-cream/85">
               La guía comercial y comunitaria de Juan Bautista Alberdi. Conectamos vecinos con
