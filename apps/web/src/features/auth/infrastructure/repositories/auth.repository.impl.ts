@@ -31,6 +31,7 @@ interface BetterAuthUser {
   role?: string | null;
   telefono?: string | null;
   puedeProbarPremium?: boolean | null;
+  debeCambiarContrasena?: boolean | null;
 }
 
 const toAuthUserDTO = (raw: BetterAuthUser): AuthUserDTO => ({
@@ -42,6 +43,7 @@ const toAuthUserDTO = (raw: BetterAuthUser): AuthUserDTO => ({
   avatarUrl: raw.image ?? null,
   rol: (raw.role ?? 'vecino') as RolUsuario,
   puedeProbarPremium: raw.puedeProbarPremium ?? true,
+  debeCambiarContrasena: Boolean(raw.debeCambiarContrasena),
 });
 
 const INVALID_CREDENTIALS_STATUSES = new Set([400, 401]);
