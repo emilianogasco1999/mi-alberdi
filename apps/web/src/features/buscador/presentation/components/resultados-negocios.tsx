@@ -33,9 +33,17 @@ export function GrillaSkeleton({ cantidad = CANTIDAD_SKELETONS }: GrillaSkeleton
   );
 }
 
-export function ResultadosNegocios() {
-  const { q, tipo, abierto, actualizar } = useBusquedaUrl();
-  const consulta = useBuscarNegocios(q, tipo, abierto);
+interface ResultadosNegociosProps {
+  modo?: 'home' | 'completo';
+}
+
+export function ResultadosNegocios({ modo = 'completo' }: ResultadosNegociosProps) {
+  const { q, tipo, abierto, page, actualizar, cambiarPagina } = useBusquedaUrl();
+  const esHome = modo === 'home';
+  const limit = esHome ? LIMITE_HOME : LIMITE_RESULTADOS;
+  const paginaActual = esHome ? 1 : page;
+
+  const consulta = useBuscarNegocios({ q, tipo, abierto, page: paginaActual, limit });
 
   const limpiarFiltros = () => actualizar('', 'todos', false);
 
