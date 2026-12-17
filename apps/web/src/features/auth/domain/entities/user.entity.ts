@@ -24,6 +24,10 @@ export class User {
     return this.props.rol === 'admin';
   }
 
+  get debeCambiarContrasena(): boolean {
+    return Boolean(this.props.debeCambiarContrasena);
+  }
+
   toDTO(): AuthUserDTO {
     return { ...this.props };
   }

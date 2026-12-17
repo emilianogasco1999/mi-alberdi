@@ -9,6 +9,7 @@ export interface AuthUserDTO {
   avatarUrl: string | null;
   rol: RolUsuario;
   puedeProbarPremium: boolean;
+  debeCambiarContrasena?: boolean;
 }
 
 export interface ApiSuccessResponse<T> {
