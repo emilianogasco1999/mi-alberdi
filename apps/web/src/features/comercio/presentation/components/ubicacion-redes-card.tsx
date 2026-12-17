@@ -1,4 +1,4 @@
-import { Facebook, Globe, Instagram, Mail, MapPin, Video } from 'lucide-react';
+import { ExternalLink, Facebook, Globe, Instagram, Mail, MapPin, Video } from 'lucide-react';
 import type { UbicacionPublicaDTO } from '@mi-alberdi/shared';
 import { buildMapsEmbedUrl } from '../../domain/services/contacto';
 
@@ -41,6 +41,8 @@ export function UbicacionRedesCard({
     icon: typeof Instagram;
     external: boolean;
   }>;
+
+  const embedUrl = buildMapsEmbedUrl(ubicacion);
 
   if (!ubicacion && enlaces.length === 0) return null;
 
