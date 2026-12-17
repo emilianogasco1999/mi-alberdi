@@ -117,6 +117,12 @@ export const auth = betterAuth({
         defaultValue: true,
         input: false,
       },
+      debeCambiarContrasena: {
+        type: 'boolean',
+        required: false,
+        defaultValue: false,
+        input: false,
+      },
     },
   },
   emailAndPassword: {
