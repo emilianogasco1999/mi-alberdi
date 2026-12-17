@@ -7,23 +7,14 @@ import { NegociosBusquedaRepositoryImpl } from '../../infrastructure/repositorie
 
 const buscarNegocios = new BuscarNegociosUseCase(new NegociosBusquedaRepositoryImpl());
 
-interface UseBuscarNegociosOptions {
-  q: string;
-  tipo: TipoBusquedaHome;
-  page?: number;
-  limit?: number;
-}
-
-/** Paged search driven by the URL (`q`, `tipo`, `page`). */
-export function useBuscarNegocios({
-  q,
-  tipo,
-  page = 1,
-  limit = LIMITE_RESULTADOS,
-}: UseBuscarNegociosOptions) {
-  return useQuery({
-    queryKey: ['buscar-negocios', q, tipo, page, limit],
-    queryFn: ({ signal }) => buscarNegocios.execute({ q, tipo, page, limit, signal }),
-    placeholderData: keepPreviousData,
+/** Paged search driven by the URL (`q`, `tipo`, `abierto`); a new query resets to the first page. */
+export function useBuscarNegocios(q: string, tipo: TipoBusquedaHome, abierto: boolean) {
+  return useInfiniteQuery({
+    queryKey: ['buscar-negocios', q, tipo, abierto],
+    queryFn: ({ pageParam, signal }) =>
+      buscarNegocios.execute({ q, tipo, abierto, page: pageParam, signal }),
+    initialPageParam: 1,
+    getNextPageParam: ({ paginacion }) =>
+      paginacion.page < paginacion.totalPages ? paginacion.page + 1 : undefined,
   });
 }
