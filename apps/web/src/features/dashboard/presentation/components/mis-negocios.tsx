@@ -1,10 +1,11 @@
 'use client';
 
 import { useState } from 'react';
-import Link from 'next/link';
 import { AlertCircle, Plus, Store } from 'lucide-react';
+import { ROUTES } from '@/core/config/routes';
 import { Button } from '@/components/ui/button';
 import { Pagination } from '@/components/ui/pagination';
+import { PendingLink } from '@/components/ui/pending-link';
 import { useMisNegocios } from '../hooks/use-negocios-gestion';
 import { NegocioPropioCard } from './negocio-propio-card';
 
@@ -15,10 +16,13 @@ const GRILLA = 'grid gap-4 sm:grid-cols-2 lg:grid-cols-3';
 function BotonAgregar() {
   return (
     <Button asChild>
-      <Link href="/dashboard/negocios/nuevo">
-        <Plus className="h-4 w-4" aria-hidden="true" />
+      <PendingLink
+        href={ROUTES.negocioNuevo}
+        icon={<Plus className="h-4 w-4" aria-hidden="true" />}
+        iconClassName="h-4 w-4"
+      >
         Agregar nuevo comercio
-      </Link>
+      </PendingLink>
     </Button>
   );
 }

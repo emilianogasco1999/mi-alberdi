@@ -9,5 +9,9 @@ export const USUARIOS_MESSAGES = {
     PASSWORD_MIN: 'La contraseña debe tener al menos 8 caracteres',
     PASSWORD_COMPLEJIDAD:
       'La contraseña debe contener al menos una letra y un número',
+    TELEFONO_MAX: 'El teléfono no puede superar los 30 caracteres',
+    TELEFONO_INVALIDO: 'El formato del teléfono es inválido',
+    PERFIL_SIN_CAMBIOS:
+      'Debe proporcionar al menos un campo para actualizar (nombre o teléfono)',
   },
 } as const;

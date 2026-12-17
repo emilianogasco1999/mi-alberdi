@@ -11,4 +11,20 @@ export const usuariosMessages = {
     statusCode: 200,
     message: 'Usuarios listados exitosamente',
   },
+  perfilObtenido: {
+    statusCode: 200,
+    message: 'Perfil obtenido exitosamente',
+  },
+  perfilActualizado: {
+    statusCode: 200,
+    message: 'Perfil actualizado exitosamente',
+  },
+  usuarioNoEncontrado: {
+    statusCode: 404,
+    message: 'Usuario no encontrado',
+  },
+  resetPasswordExitoso: {
+    statusCode: 200,
+    message: 'Contraseña temporal generada exitosamente',
+  },
 } as const;

@@ -33,9 +33,12 @@ describe('canAccessRoute (guard de rutas privadas)', () => {
     assert.equal(canAccessRoute('/admin', 'moderador'), false);
   });
 
-  it('moderador mantiene el comportamiento previo: sin acceso al dashboard', () => {
-    assert.equal(canAccessRoute('/dashboard', 'moderador'), false);
+  it('moderador accede solo al panel de moderación (/dashboard), no a la gestión de negocios (HU-12)', () => {
+    assert.equal(canAccessRoute('/dashboard', 'moderador'), true);
+    assert.equal(canAccessRoute('/dashboard/', 'moderador'), true);
     assert.equal(canAccessRoute('/dashboard/negocios/nuevo', 'moderador'), false);
+    assert.equal(canAccessRoute('/dashboard/negocios/abc/editar', 'moderador'), false);
+    assert.equal(canAccessRoute('/admin/usuarios', 'moderador'), false);
   });
 
   it('rutas públicas quedan abiertas para cualquier rol', () => {

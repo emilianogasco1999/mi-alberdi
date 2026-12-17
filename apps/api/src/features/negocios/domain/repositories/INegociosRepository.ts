@@ -5,6 +5,7 @@ import type {
   CrearNegocioInput,
   CreateNegocioInput,
   CreateSucursalInput,
+  EstadoNegocio,
   HorarioNegocioDTO,
   NegocioDTO,
   NegocioMetodoPagoDTO,
@@ -15,6 +16,12 @@ import type {
   UpdateSucursalInput,
 } from '@mi-alberdi/shared';
 
+/** State change applied together with an update. Never built from owner input (HU-12). */
+export interface CambioEstadoNegocio {
+  estado?: EstadoNegocio;
+  motivoRechazo?: string | null;
+}
+
 export interface INegociosRepository {
   createFromWizard(
     propietarioId: string,
@@ -22,6 +29,8 @@ export interface INegociosRepository {
     slug: string,
     qrCodeToken: string,
     afterCreate?: (tx: unknown) => Promise<void>,
+    /** Initial state; implementations default to `pendiente` (fails closed). */
+    estado?: EstadoNegocio,
   ): Promise<NegocioDTO>;
 
   createSimple(
@@ -30,13 +39,19 @@ export interface INegociosRepository {
     slug: string,
     qrCodeToken: string,
     afterCreate?: (tx: unknown) => Promise<void>,
+    /** Initial state; implementations default to `pendiente` (fails closed). */
+    estado?: EstadoNegocio,
   ): Promise<NegocioDTO>;
 
   findById(id: string): Promise<NegocioDTO | null>;
   /** Public profile by UUID or slug. Returns `null` unless the business exists and is `activo`. */
   findPublico(identificador: string): Promise<NegocioPublicoDTO | null>;
   findByPropietarioId(propietarioId: string): Promise<NegocioResumenDTO[]>;
-  update(id: string, input: UpdateNegocioInput | ActualizarNegocioInput): Promise<NegocioDTO>;
+  update(
+    id: string,
+    input: UpdateNegocioInput | ActualizarNegocioInput,
+    cambioEstado?: CambioEstadoNegocio,
+  ): Promise<NegocioDTO>;
   slugExists(slug: string): Promise<boolean>;
 
   // Sucursales

@@ -20,6 +20,7 @@ export const TIPOS_PERFIL_POR_TIPO: Record<TipoBusquedaHome, TipoPerfilComercial
   oficios: ['oficio', 'profesional'],
 };
 
+export const LIMITE_HOME = 6;
 export const LIMITE_RESULTADOS = 12;
 
 export function parseTipoBusqueda(valor: string | null | undefined): TipoBusquedaHome {

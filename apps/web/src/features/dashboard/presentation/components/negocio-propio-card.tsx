@@ -1,7 +1,8 @@
-import Link from 'next/link';
 import { ExternalLink, MapPin, Pencil } from 'lucide-react';
 import type { NegocioResponseDto } from '@mi-alberdi/shared';
+import { ROUTES } from '@/core/config/routes';
 import { Button } from '@/components/ui/button';
+import { PendingLink } from '@/components/ui/pending-link';
 import { ETIQUETA_TIPO_PERFIL } from '@/features/comercio/domain/constants/tipo-perfil';
 import { getIniciales } from '@/features/comercio/domain/services/contacto';
 import { ESTADO_NEGOCIO } from '../../domain/constants/negocio-form';
@@ -65,19 +66,38 @@ export function NegocioPropioCard({ negocio }: NegocioPropioCardProps) {
             )}
           </div>
 
+          {negocio.estado === 'pendiente' && (
+            <p className="text-xs text-ink-soft">
+              Tu negocio se publicará cuando un moderador lo apruebe.
+            </p>
+          )}
+          {negocio.estado === 'rechazado' && (
+            <div role="note" className="space-y-1 rounded-input bg-surface-faint px-3 py-2 text-xs">
+              <p className="font-semibold text-ink">Motivo del rechazo</p>
+              <p className="break-words text-ink-soft">
+                {negocio.motivoRechazo || 'No se indicó un motivo.'}
+              </p>
+              <p className="text-muted">Si lo editás, vuelve a revisión.</p>
+            </div>
+          )}
+
           <div className="flex gap-2">
             <Button asChild size="sm" className="flex-1">
-              <Link href={`/dashboard/negocios/${negocio.id}/editar`}>
-                <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+              <PendingLink
+                href={ROUTES.negocioEditar(negocio.id)}
+                icon={<Pencil className="h-3.5 w-3.5" aria-hidden="true" />}
+              >
                 Editar
-              </Link>
+              </PendingLink>
             </Button>
             {negocio.estado === 'activo' && (
               <Button asChild size="sm" variant="outline" className="flex-1">
-                <Link href={`/comercio/${negocio.slug}`}>
-                  <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                <PendingLink
+                  href={ROUTES.comercioDetalle(negocio.slug)}
+                  icon={<ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />}
+                >
                   Ver ficha
-                </Link>
+                </PendingLink>
               </Button>
             )}
           </div>

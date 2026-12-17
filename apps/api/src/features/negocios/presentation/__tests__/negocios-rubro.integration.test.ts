@@ -35,7 +35,7 @@ describe('Integración HU-03: rubro del negocio al crear y editar', () => {
 
   before(async () => {
     await auth.api.createUser({ body: { name: 'Comerciante Rubro HU03', email, password } });
-    await prisma.user.update({ where: { email }, data: { role: 'comerciante' } });
+    await prisma.user.update({ where: { email }, data: { role: 'comerciante', emailVerified: true } });
     const login = await request(app).post('/api/auth/sign-in/email').send({ email, password });
     cookies = (login.headers['set-cookie'] as unknown as string[]) || [];
 

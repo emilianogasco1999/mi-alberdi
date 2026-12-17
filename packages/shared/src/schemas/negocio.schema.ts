@@ -282,6 +282,66 @@ export const instagramNegocioFieldSchema = z
   .optional()
   .nullable();
 
+export const whatsappMensajeDefaultFieldSchema = z
+  .string()
+  .trim()
+  .max(250, 'Máximo 250 caracteres')
+  .optional()
+  .nullable();
+
+export const telefonoLineaFieldSchema = z
+  .string()
+  .trim()
+  .regex(PHONE_REGEX, 'Teléfono inválido')
+  .max(30)
+  .optional()
+  .nullable();
+
+export const emailContactoFieldSchema = z
+  .string()
+  .trim()
+  .email('Email de contacto inválido')
+  .max(255)
+  .optional()
+  .nullable();
+
+export const facebookUrlFieldSchema = z.string().trim().max(255).optional().nullable();
+
+export const tiktokHandleFieldSchema = z
+  .string()
+  .trim()
+  .regex(/^[a-zA-Z0-9._]{1,30}$/, 'Usuario de TikTok inválido')
+  .max(80)
+  .optional()
+  .nullable();
+
+export const sitioWebUrlFieldSchema = z
+  .string()
+  .trim()
+  .url('URL de sitio web inválida')
+  .optional()
+  .nullable();
+
+const contactoVisibilidadCreateFields = {
+  mostrarWhatsapp: z.boolean().default(true),
+  mostrarTelefono: z.boolean().default(true),
+  mostrarEmail: z.boolean().default(true),
+  mostrarInstagram: z.boolean().default(true),
+  mostrarFacebook: z.boolean().default(true),
+  mostrarTiktok: z.boolean().default(true),
+  mostrarSitioWeb: z.boolean().default(true),
+};
+
+const contactoVisibilidadOptionalFields = {
+  mostrarWhatsapp: z.boolean().optional(),
+  mostrarTelefono: z.boolean().optional(),
+  mostrarEmail: z.boolean().optional(),
+  mostrarInstagram: z.boolean().optional(),
+  mostrarFacebook: z.boolean().optional(),
+  mostrarTiktok: z.boolean().optional(),
+  mostrarSitioWeb: z.boolean().optional(),
+};
+
 export const baseNegocioSchema = z.object({
   tipoPerfil: tipoPerfilComercialSchema,
   rubroPrincipalId: z.string().uuid(NEGOCIOS_MESSAGES.VALIDACION.RUBRO_INVALIDO),
@@ -301,37 +361,16 @@ export const baseNegocioSchema = z.object({
     .optional()
     .nullable(),
   whatsappPrincipal: telefonoNegocioFieldSchema,
-  whatsappMensajeDefault: z
-    .string()
-    .trim()
-    .max(250, 'Máximo 250 caracteres')
-    .default('Hola, te vi en Mi Alberdi y quería hacerte una consulta.')
-    .optional()
-    .nullable(),
-  telefonoLinea: z
-    .string()
-    .trim()
-    .regex(PHONE_REGEX, 'Teléfono inválido')
-    .max(30)
-    .optional()
-    .nullable(),
-  emailContacto: z
-    .string()
-    .trim()
-    .email('Email de contacto inválido')
-    .max(255)
-    .optional()
-    .nullable(),
+  whatsappMensajeDefault: whatsappMensajeDefaultFieldSchema.default(
+    'Hola, te vi en Mi Alberdi y quería hacerte una consulta.',
+  ),
+  telefonoLinea: telefonoLineaFieldSchema,
+  emailContacto: emailContactoFieldSchema,
   instagramHandle: instagramNegocioFieldSchema,
-  facebookUrl: z.string().trim().max(255).optional().nullable(),
-  tiktokHandle: z
-    .string()
-    .trim()
-    .regex(/^[a-zA-Z0-9._]{1,30}$/, 'Usuario de TikTok inválido')
-    .max(80)
-    .optional()
-    .nullable(),
-  sitioWebUrl: z.string().trim().url('URL de sitio web inválida').optional().nullable(),
+  facebookUrl: facebookUrlFieldSchema,
+  tiktokHandle: tiktokHandleFieldSchema,
+  sitioWebUrl: sitioWebUrlFieldSchema,
+  ...contactoVisibilidadCreateFields,
   direccionEscrita: direccionNegocioFieldSchema.optional(),
   modalidadPrincipal: modalidadAtencionSchema.default('horarios_fijos'),
   atiendeADomicilio: z.boolean().default(false),
@@ -355,9 +394,13 @@ export const createNegocioSchema = baseNegocioSchema.superRefine((data, ctx) => 
 export type BaseNegocioInput = z.infer<typeof baseNegocioSchema>;
 export type CreateNegocioInput = z.infer<typeof createNegocioSchema>;
 
-export const updateNegocioSchema = baseNegocioSchema.partial().extend({
-  estado: estadoNegocioSchema.optional(),
-});
+/**
+ * Owner edit contract. `estado` is intentionally absent: only the review flow (HU-12)
+ * or moderation can change a business state, so an owner cannot self-approve.
+ */
+export const updateNegocioSchema = baseNegocioSchema
+  .partial()
+  .extend(contactoVisibilidadOptionalFields);
 
 export type UpdateNegocioInput = z.infer<typeof updateNegocioSchema>;
 
@@ -426,6 +469,13 @@ const crearNegocioObjectSchema = z
       .nullable(),
     instagram: instagramNegocioFieldSchema,
     instagramHandle: instagramNegocioFieldSchema,
+    whatsappMensajeDefault: whatsappMensajeDefaultFieldSchema,
+    telefonoLinea: telefonoLineaFieldSchema,
+    emailContacto: emailContactoFieldSchema,
+    facebookUrl: facebookUrlFieldSchema,
+    tiktokHandle: tiktokHandleFieldSchema,
+    sitioWebUrl: sitioWebUrlFieldSchema,
+    ...contactoVisibilidadCreateFields,
     logoUrl: assetUrlOrPathSchema(NEGOCIOS_MESSAGES.VALIDACION.LOGO_URL_INVALIDA)
       .optional()
       .nullable(),
@@ -487,6 +537,13 @@ const actualizarNegocioObjectSchema = z
       .nullable(),
     instagram: instagramNegocioFieldSchema,
     instagramHandle: instagramNegocioFieldSchema,
+    whatsappMensajeDefault: whatsappMensajeDefaultFieldSchema,
+    telefonoLinea: telefonoLineaFieldSchema,
+    emailContacto: emailContactoFieldSchema,
+    facebookUrl: facebookUrlFieldSchema,
+    tiktokHandle: tiktokHandleFieldSchema,
+    sitioWebUrl: sitioWebUrlFieldSchema,
+    ...contactoVisibilidadOptionalFields,
     logoUrl: assetUrlOrPathSchema(NEGOCIOS_MESSAGES.VALIDACION.LOGO_URL_INVALIDA)
       .optional()
       .nullable(),
@@ -496,7 +553,7 @@ const actualizarNegocioObjectSchema = z
     rubroPrincipalId: z.string().uuid(NEGOCIOS_MESSAGES.VALIDACION.RUBRO_INVALIDO).optional(),
     eslogan: z.string().trim().max(160, 'Máximo 160 caracteres').optional().nullable(),
     matriculaProfesional: z.string().trim().max(60, 'Máximo 60 caracteres').optional().nullable(),
-    estado: estadoNegocioSchema.optional(),
+    // No `estado`: unknown keys are stripped, so an owner cannot change the state (HU-12).
     modalidadPrincipal: modalidadAtencionSchema.optional(),
     atiendeADomicilio: z.boolean().optional(),
     haceEnvios: z.boolean().optional(),
@@ -549,11 +606,25 @@ export const negocioResponseSchema = z.object({
   descripcion: z.string().nullable().optional(),
   instagram: z.string().nullable().optional(),
   instagramHandle: z.string().nullable().optional(),
+  whatsappMensajeDefault: z.string().nullable().optional(),
+  telefonoLinea: z.string().nullable().optional(),
+  emailContacto: z.string().nullable().optional(),
+  facebookUrl: z.string().nullable().optional(),
+  tiktokHandle: z.string().nullable().optional(),
+  sitioWebUrl: z.string().nullable().optional(),
+  mostrarWhatsapp: z.boolean().optional(),
+  mostrarTelefono: z.boolean().optional(),
+  mostrarEmail: z.boolean().optional(),
+  mostrarInstagram: z.boolean().optional(),
+  mostrarFacebook: z.boolean().optional(),
+  mostrarTiktok: z.boolean().optional(),
+  mostrarSitioWeb: z.boolean().optional(),
   logoUrl: z.string().nullable().optional(),
   bannerUrl: z.string().nullable().optional(),
   rubroPrincipalId: z.string().uuid().optional(),
   rubroNombre: z.string().optional(),
   estado: estadoNegocioSchema,
+  motivoRechazo: z.string().nullable().optional(),
   planActual: codigoPlanSchema.optional(),
   creadoEn: z.union([z.date(), z.string()]),
   actualizadoEn: z.union([z.date(), z.string()]),

@@ -35,5 +35,25 @@ export const moderacionMessages = {
     statusCode: 200,
     message: 'Listado de feedback obtenido exitosamente',
   },
+  getNegociosEnRevisionSuccess: {
+    statusCode: 200,
+    message: 'Negocios en revisión obtenidos exitosamente',
+  },
+  resolverRevisionNegocioSuccess: {
+    statusCode: 200,
+    message: 'Revisión del negocio resuelta exitosamente',
+  },
+  negocioNoEncontrado: {
+    statusCode: 404,
+    message: 'El negocio no existe',
+  },
+  negocioYaResuelto: {
+    statusCode: 409,
+    message: 'El negocio ya fue revisado y no está pendiente',
+  },
+  estadoRevisionInvalido: {
+    statusCode: 400,
+    message: 'El estado debe ser pendiente o rechazado',
+  },
 } as const;
 

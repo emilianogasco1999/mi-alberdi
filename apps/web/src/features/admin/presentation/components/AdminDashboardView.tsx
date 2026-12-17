@@ -5,16 +5,15 @@ import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-  ArrowLeft,
   Briefcase,
+  ClipboardCheck,
   ChevronDown,
+  KeyRound,
   LayoutGrid,
-  Loader2,
   Plus,
   Search,
   ShieldCheck,
   Star,
-  Store,
   UserPlus,
 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -38,17 +37,20 @@ import { Pagination } from '@/components/ui/pagination';
 import { ResponsiveModal } from '@/components/ui/responsive-modal';
 import { ScrollableList } from '@/components/ui/scrollable-list';
 import { FormSkeleton, ListRowSkeleton } from '@/components/ui/skeleton';
-import { useLogoutMutation } from '@/features/auth/presentation/mutations/useLogoutMutation';
 import { useUsuariosAdmin } from '../hooks/useUsuariosAdmin';
+import { useResetPasswordAdminMutation } from '../mutations/useResetPasswordAdminMutation';
+import type { UsuarioAdminItem } from '../../domain/repositories/usuarios-admin.repository.interface';
+import {
+  CredencialesModal,
+  type CredencialesGeneradas,
+} from '../../components/credenciales-modal';
+import {
+  getAllowedTabs,
+  resolveActiveTab,
+  type AdminTab,
+  type RolPanelModeracion,
+} from '../../domain/services/admin-tabs';
 import { cn } from '@/lib/utils';
-
-const MisNegocios = dynamic(
-  () =>
-    import('@/features/dashboard/presentation/components/mis-negocios').then(
-      (mod) => mod.MisNegocios,
-    ),
-  { loading: () => <ListRowSkeleton count={3} label="Cargando tus negocios" /> },
-);
 
 const NegocioForm = dynamic(
   () =>
@@ -64,7 +66,12 @@ const CrearComercianteForm = dynamic(
   { loading: () => <FormSkeleton label="Cargando formulario de usuario" /> },
 );
 
-export type AdminTab = 'pendientes' | 'activos' | 'usuarios' | 'reportes' | 'mis-negocios';
+const NegociosRevisionTab = dynamic(
+  () => import('./NegociosRevisionTab').then((mod) => mod.NegociosRevisionTab),
+  { loading: () => <ListRowSkeleton count={5} label="Cargando negocios por revisar" /> },
+);
+
+export type { AdminTab } from '../../domain/services/admin-tabs';
 
 const LIMITE_POR_PAGINA = 10;
 
@@ -81,26 +88,25 @@ interface NegocioActivoAdminItem {
   creadoEn: string;
 }
 
-const SIDEBAR_ITEMS: ReadonlyArray<{
-  id: AdminTab;
-  label: string;
-  icon: React.ComponentType<{ className?: string }>;
-}> = [
-  { id: 'pendientes', label: 'Negocios pendientes', icon: Briefcase },
-  { id: 'activos', label: 'Negocios activos', icon: LayoutGrid },
-  { id: 'usuarios', label: 'Usuarios', icon: Star },
-  { id: 'reportes', label: 'Reportes', icon: ShieldCheck },
-  { id: 'mis-negocios', label: 'Mis negocios', icon: Store },
-];
+const SIDEBAR_ITEMS: Readonly<
+  Record<AdminTab, { label: string; icon: React.ComponentType<{ className?: string }> }>
+> = {
+  revision: { label: 'Negocios por revisar', icon: ClipboardCheck },
+  pendientes: { label: 'Verificaciones pendientes', icon: Briefcase },
+  activos: { label: 'Negocios activos', icon: LayoutGrid },
+  usuarios: { label: 'Usuarios', icon: Star },
+  reportes: { label: 'Reportes', icon: ShieldCheck },
+};
 
 interface AdminDashboardViewProps {
   nombre?: string;
   initialTab?: AdminTab;
+  rol: RolPanelModeracion;
 }
 
-export function AdminDashboardView({ nombre, initialTab = 'pendientes' }: AdminDashboardViewProps) {
+export function AdminDashboardView({ nombre, initialTab, rol }: AdminDashboardViewProps) {
   const queryClient = useQueryClient();
-  const [activeTab, setActiveTab] = useState<AdminTab>(initialTab);
+  const [activeTab, setActiveTab] = useState<AdminTab>(() => resolveActiveTab(initialTab, rol));
   const [busqueda, setBusqueda] = useState('');
   const [rubro, setRubro] = useState('Todos los rubros');
   const [paginaPendientes, setPaginaPendientes] = useState(1);
@@ -108,10 +114,13 @@ export function AdminDashboardView({ nombre, initialTab = 'pendientes' }: AdminD
   const [busquedaActivos, setBusquedaActivos] = useState('');
   const [paginaActivos, setPaginaActivos] = useState(1);
 
+  const [busquedaUsuarioInput, setBusquedaUsuarioInput] = useState('');
   const [busquedaUsuario, setBusquedaUsuario] = useState('');
   const [paginaUsuarios, setPaginaUsuarios] = useState(1);
   const [mostrarCrearUsuario, setMostrarCrearUsuario] = useState(false);
   const [comercioModalPropietarioId, setComercioModalPropietarioId] = useState<string | null>(null);
+  const [usuarioAResetear, setUsuarioAResetear] = useState<UsuarioAdminItem | null>(null);
+  const [credencialesReset, setCredencialesReset] = useState<CredencialesGeneradas | null>(null);
 
   const [paginaReportes, setPaginaReportes] = useState(1);
   const [solicitudARechazar, setSolicitudARechazar] = useState<SolicitudVerificacionDTO | null>(
@@ -120,7 +129,25 @@ export function AdminDashboardView({ nombre, initialTab = 'pendientes' }: AdminD
   const [motivoRechazo, setMotivoRechazo] = useState('');
   const [motivoError, setMotivoError] = useState<string | null>(null);
 
-  const { mutate: logout, isPending: isLoggingOut } = useLogoutMutation();
+  const resetPasswordMutation = useResetPasswordAdminMutation();
+
+  const handleConfirmarResetPassword = async () => {
+    if (!usuarioAResetear) return;
+    try {
+      const result = await resetPasswordMutation.mutateAsync(usuarioAResetear.id);
+      const target = usuarioAResetear;
+      setUsuarioAResetear(null);
+      setCredencialesReset({
+        nombre: target.nombre,
+        email: target.email,
+        password: result.contrasenaTemporal,
+      });
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : 'No pudimos generar la contraseña temporal.',
+      );
+    }
+  };
 
   const verificacionesQuery = useQuery({
     queryKey: ['admin', 'verificaciones', paginaPendientes],
@@ -200,8 +227,14 @@ export function AdminDashboardView({ nombre, initialTab = 'pendientes' }: AdminD
   const usuariosQuery = useUsuariosAdmin(activeTab === 'usuarios', {
     pagina: paginaUsuarios,
     limite: LIMITE_POR_PAGINA,
-    q: busquedaUsuario.trim() || undefined,
+    q: busquedaUsuario || undefined,
   });
+
+  const handleBuscarUsuarios = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setBusquedaUsuario(busquedaUsuarioInput.trim());
+    setPaginaUsuarios(1);
+  };
 
   const reportesQuery = useQuery({
     queryKey: ['admin', 'reportes', paginaReportes],
@@ -242,7 +275,7 @@ export function AdminDashboardView({ nombre, initialTab = 'pendientes' }: AdminD
         <header className="space-y-2 text-center">
           <p className="text-xs font-semibold text-primary">Panel de moderación</p>
           <h1 className="font-display text-4xl font-bold tracking-tight text-ink sm:text-5xl">
-            Hola, {nombre || 'Admin'}
+            Hola, {nombre || (rol === 'admin' ? 'Admin' : 'Moderador')}
           </h1>
           <p className="mx-auto max-w-xl text-sm text-muted sm:text-base">
             Revisá altas de negocios, gestioná usuarios y mantené la guía al día.
@@ -253,7 +286,8 @@ export function AdminDashboardView({ nombre, initialTab = 'pendientes' }: AdminD
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-[220px_1fr] lg:items-start">
           <aside className="flex flex-col">
             <nav aria-label="Secciones del panel de administración" className="space-y-1">
-              {SIDEBAR_ITEMS.map(({ id, label, icon: Icon }) => {
+              {getAllowedTabs(rol).map((id) => {
+                const { label, icon: Icon } = SIDEBAR_ITEMS[id];
                 const isActive = activeTab === id;
                 return (
                   <button
@@ -276,29 +310,15 @@ export function AdminDashboardView({ nombre, initialTab = 'pendientes' }: AdminD
                 );
               })}
             </nav>
-
-            <div className="my-3 border-t border-hairline" />
-
-            <button
-              type="button"
-              disabled={isLoggingOut}
-              onClick={() => logout()}
-              className="flex w-full items-center gap-3 rounded-[10px] px-3.5 py-2.5 text-left text-sm font-medium text-muted transition-colors hover:bg-surface-faint hover:text-ink disabled:opacity-50"
-            >
-              {isLoggingOut ? (
-                <Loader2 className="h-4 w-4 shrink-0 animate-spin" aria-hidden="true" />
-              ) : (
-                <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
-              )}
-              <span>Cerrar sesión</span>
-            </button>
           </aside>
 
           <section className="min-w-0">
+            {activeTab === 'revision' && <NegociosRevisionTab />}
+
             {activeTab === 'pendientes' && (
               <div className="space-y-4">
                 <h2 className="text-sm font-semibold text-ink">
-                  Negocios pendientes de aprobación (
+                  Verificaciones pendientes de aprobación (
                   {pendientesPaginacion?.total ?? pendientesFiltrados.length})
                 </h2>
 
@@ -557,23 +577,28 @@ export function AdminDashboardView({ nombre, initialTab = 'pendientes' }: AdminD
                   </Button>
                 </div>
 
-                <div className="relative w-full sm:max-w-xs">
-                  <Search
-                    className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted"
-                    aria-hidden="true"
-                  />
-                  <input
-                    type="search"
-                    value={busquedaUsuario}
-                    onChange={(e) => {
-                      setBusquedaUsuario(e.target.value);
-                      setPaginaUsuarios(1);
-                    }}
-                    placeholder="Buscar por nombre o correo..."
-                    aria-label="Buscar usuarios"
-                    className="w-full rounded-input border border-hairline bg-white py-2 pl-10 pr-3 text-sm text-ink placeholder:text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                  />
-                </div>
+                <form
+                  onSubmit={handleBuscarUsuarios}
+                  className="flex w-full flex-col gap-2 sm:max-w-md sm:flex-row sm:items-center"
+                >
+                  <div className="relative flex-1">
+                    <Search
+                      className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted"
+                      aria-hidden="true"
+                    />
+                    <input
+                      type="search"
+                      value={busquedaUsuarioInput}
+                      onChange={(e) => setBusquedaUsuarioInput(e.target.value)}
+                      placeholder="Buscar por nombre o correo..."
+                      aria-label="Buscar usuarios"
+                      className="w-full rounded-input border border-hairline bg-white py-2 pl-10 pr-3 text-sm text-ink placeholder:text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                    />
+                  </div>
+                  <Button type="submit" variant="outline" size="sm">
+                    Buscar
+                  </Button>
+                </form>
 
                 {usuariosQuery.isPending ? (
                   <ListRowSkeleton count={5} label="Cargando usuarios" />
@@ -628,7 +653,16 @@ export function AdminDashboardView({ nombre, initialTab = 'pendientes' }: AdminD
                             </p>
                           </div>
 
-                          <div className="flex shrink-0 items-center gap-2">
+                          <div className="flex flex-wrap shrink-0 items-center gap-2">
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={() => setUsuarioAResetear(usuario)}
+                            >
+                              <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
+                              Generar contraseña temporal
+                            </Button>
                             <Button
                               type="button"
                               variant="outline"
@@ -722,13 +756,6 @@ export function AdminDashboardView({ nombre, initialTab = 'pendientes' }: AdminD
                     )}
                   </>
                 )}
-              </div>
-            )}
-
-            {activeTab === 'mis-negocios' && (
-              <div className="space-y-4">
-                <h2 className="text-sm font-semibold text-ink">Mis negocios</h2>
-                <MisNegocios />
               </div>
             )}
           </section>
@@ -831,6 +858,55 @@ export function AdminDashboardView({ nombre, initialTab = 'pendientes' }: AdminD
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <Dialog
+        open={Boolean(usuarioAResetear)}
+        onOpenChange={(open) => {
+          if (!open && !resetPasswordMutation.isPending) {
+            setUsuarioAResetear(null);
+          }
+        }}
+      >
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="font-display text-xl text-ink">
+              ¿Generar contraseña temporal?
+            </DialogTitle>
+            <DialogDescription className="text-sm text-muted">
+              Se generará una nueva contraseña temporal para{' '}
+              <span className="font-semibold text-ink">{usuarioAResetear?.nombre}</span> (
+              {usuarioAResetear?.email}), se cerrarán sus sesiones activas y deberá cambiarla al
+              volver a ingresar.
+            </DialogDescription>
+          </DialogHeader>
+
+          <DialogFooter className="gap-2 sm:gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={resetPasswordMutation.isPending}
+              onClick={() => setUsuarioAResetear(null)}
+            >
+              Cancelar
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              disabled={resetPasswordMutation.isPending}
+              onClick={handleConfirmarResetPassword}
+            >
+              {resetPasswordMutation.isPending ? 'Generando...' : 'Generar contraseña'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <CredencialesModal
+        credenciales={credencialesReset}
+        variant="reset"
+        onClose={() => setCredencialesReset(null)}
+      />
     </main>
   );
 }

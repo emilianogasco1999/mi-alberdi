@@ -26,6 +26,7 @@ describe('HU-05: GetNegocioPublicoUseCase (ficha pública)', () => {
         telefono: '+54 9 3865 112233',
         direccion: 'Av. Campero 312',
       }),
+      'admin',
     );
     slug = creado.slug;
     negocioId = creado.id;
@@ -44,13 +45,37 @@ describe('HU-05: GetNegocioPublicoUseCase (ficha pública)', () => {
     });
   });
 
-  for (const estado of ['borrador', 'pausado', 'suspendido'] as const) {
+  for (const estado of ['borrador', 'pendiente', 'rechazado', 'pausado', 'suspendido'] as const) {
     it(`responde 404 si el negocio está en estado "${estado}"`, async () => {
-      await repository.update(negocioId, { estado });
+      await repository.update(negocioId, {}, { estado });
 
       await assert.rejects(() => getNegocioPublico.execute(slug), {
         message: 'El perfil de negocio no fue encontrado',
       });
     });
   }
+
+  it('oculta en la ficha pública cualquier canal de contacto con mostrar* = false', async () => {
+    await repository.update(negocioId, {
+      telefonoLinea: '3865481122',
+      emailContacto: 'contacto@phapatus.com.ar',
+      instagramHandle: '@phapatus',
+      facebookUrl: 'https://facebook.com/phapatus',
+      tiktokHandle: 'phapatus.ok',
+      sitioWebUrl: 'https://phapatus.com.ar',
+      mostrarWhatsapp: false,
+      mostrarEmail: false,
+      mostrarTiktok: false,
+    });
+
+    const ficha = await getNegocioPublico.execute(slug);
+    assert.equal(ficha.whatsappPrincipal, null);
+    assert.equal(ficha.whatsappMensajeDefault, null);
+    assert.equal(ficha.emailContacto, null);
+    assert.equal(ficha.tiktokHandle, null);
+    assert.equal(ficha.telefonoLinea, '3865481122');
+    assert.equal(ficha.instagramHandle, '@phapatus');
+    assert.equal(ficha.facebookUrl, 'https://facebook.com/phapatus');
+    assert.equal(ficha.sitioWebUrl, 'https://phapatus.com.ar');
+  });
 });

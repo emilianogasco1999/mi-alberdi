@@ -4,6 +4,7 @@ export function getHomeRouteForRole(rol: RolUsuario): string {
   switch (rol) {
     case 'admin':
     case 'comerciante':
+    case 'moderador':
       return '/dashboard';
     default:
       return '/';

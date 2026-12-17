@@ -8,7 +8,8 @@ import { ContactoSection } from '../components/contacto-section';
 import { CtaFinalBanner } from '../components/cta-final-banner';
 import { EmergenciasBarriales } from '../components/emergencias-barriales';
 import { FarmaciaTurnoBanner } from '../components/farmacia-turno-banner';
-import { NegociosDestacados } from '../components/negocios-destacados';
+// Oculto temporalmente hasta contar con datos reales de negocios destacados.
+// import { NegociosDestacados } from '../components/negocios-destacados';
 import { TestimoniosSection } from '../components/testimonios-section';
 
 export function HomePage() {
@@ -52,7 +53,8 @@ export function HomePage() {
         </div>
       </section>
 
-      <NegociosDestacados />
+      {/* Sección oculta temporalmente hasta contar con datos reales de negocios destacados. */}
+      {/* <NegociosDestacados /> */}
 
       <section
         id="rubros"
@@ -71,8 +73,8 @@ export function HomePage() {
           </p>
         </div>
 
-        <Suspense fallback={<GrillaSkeleton />}>
-          <ResultadosNegocios />
+        <Suspense fallback={<GrillaSkeleton cantidad={6} />}>
+          <ResultadosNegocios modo="home" />
         </Suspense>
       </section>
 

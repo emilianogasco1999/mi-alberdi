@@ -107,6 +107,8 @@ export interface NegocioResumenDTO {
   rubroNombre?: string;
   rubroIcono?: string;
   estado: EstadoNegocio;
+  /** Reason given by the reviewer when `estado` is `rechazado` (HU-12). Owner-only. */
+  motivoRechazo?: string | null;
   verificacion: EstadoVerificacion;
   badgeTexto: string | null;
   planActual: CodigoPlan;
@@ -146,6 +148,8 @@ export interface NegocioDTO {
 
   // Estado y verificación
   estado: EstadoNegocio;
+  /** Reason given by the reviewer when `estado` is `rechazado` (HU-12). Owner-only. */
+  motivoRechazo?: string | null;
   verificacion: EstadoVerificacion;
   verificadoEn: string | null;
   badgeTexto: string | null;
@@ -167,6 +171,13 @@ export interface NegocioDTO {
   facebookUrl: string | null;
   tiktokHandle: string | null;
   sitioWebUrl: string | null;
+  mostrarWhatsapp: boolean;
+  mostrarTelefono: boolean;
+  mostrarEmail: boolean;
+  mostrarInstagram: boolean;
+  mostrarFacebook: boolean;
+  mostrarTiktok: boolean;
+  mostrarSitioWeb: boolean;
 
   // Operativa comercial
   modalidadPrincipal: ModalidadAtencion;
@@ -213,7 +224,7 @@ export interface NegocioPublicoDTO {
   verificado: boolean;
   badgeTexto: string | null;
 
-  whatsappPrincipal: string;
+  whatsappPrincipal: string | null;
   whatsappMensajeDefault: string | null;
   telefonoLinea: string | null;
   emailContacto: string | null;

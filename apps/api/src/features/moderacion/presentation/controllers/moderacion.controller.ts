@@ -13,16 +13,25 @@ import { ResolverReporteUseCase } from '../../application/use-cases/resolver-rep
 import { GetReportesUseCase } from '../../application/use-cases/get-reportes.use-case.js';
 import { CrearFeedbackUseCase } from '../../application/use-cases/crear-feedback.use-case.js';
 import { GetFeedbacksUseCase } from '../../application/use-cases/get-feedbacks.use-case.js';
+import { GetNegociosEnRevisionUseCase } from '../../application/use-cases/get-negocios-en-revision.use-case.js';
+import { ResolverRevisionNegocioUseCase } from '../../application/use-cases/resolver-revision-negocio.use-case.js';
 import { MarcarFeedbackLeidoUseCase } from '../../application/use-cases/marcar-feedback-leido.use-case.js';
+import { EmailNotificadorNegocio } from '@core/infrastructure/notifications/email-notificador-negocio.js';
+import { EmailNotificadorVerificacion } from '@core/infrastructure/notifications/email-notificador-verificacion.js';
 
 export class ModeracionController {
   private readonly repository = new ModeracionRepositoryImpl();
+  private readonly notificadorVerificacion = new EmailNotificadorVerificacion();
 
   private readonly solicitarVerificacionUseCase = new SolicitarVerificacionUseCase(
     this.repository,
+    this.notificadorVerificacion,
   );
   private readonly resolverSolicitudVerificacionUseCase =
-    new ResolverSolicitudVerificacionUseCase(this.repository);
+    new ResolverSolicitudVerificacionUseCase(
+      this.repository,
+      this.notificadorVerificacion,
+    );
   private readonly getSolicitudesVerificacionUseCase =
     new GetSolicitudesVerificacionUseCase(this.repository);
   private readonly getMisSolicitudesVerificacionUseCase =
@@ -39,6 +48,49 @@ export class ModeracionController {
   private readonly marcarFeedbackLeidoUseCase = new MarcarFeedbackLeidoUseCase(
     this.repository,
   );
+
+  private readonly getNegociosEnRevisionUseCase = new GetNegociosEnRevisionUseCase(
+    this.repository,
+  );
+  private readonly resolverRevisionNegocioUseCase = new ResolverRevisionNegocioUseCase(
+    this.repository,
+    new EmailNotificadorNegocio(),
+  );
+
+  // Revisión de negocios nuevos (HU-12)
+  getNegociosEnRevision = async (req: Request, res: Response): Promise<void> => {
+    const validatedQuery = queryListadosModeracionSchema.parse(req.query);
+    const result = await this.getNegociosEnRevisionUseCase.execute(validatedQuery);
+
+    response(
+      res,
+      moderacionMessages.getNegociosEnRevisionSuccess.statusCode,
+      moderacionMessages.getNegociosEnRevisionSuccess.message,
+      result,
+    );
+  };
+
+  resolverRevisionNegocio = async (req: Request, res: Response): Promise<void> => {
+    if (!req.user) {
+      throw UnauthorizedError('Debés iniciar sesión');
+    }
+
+    const param = req.params.negocioId;
+    const negocioId = Array.isArray(param) ? param[0] : param;
+
+    const result = await this.resolverRevisionNegocioUseCase.execute(
+      negocioId,
+      req.body,
+      req.user.id,
+    );
+
+    response(
+      res,
+      moderacionMessages.resolverRevisionNegocioSuccess.statusCode,
+      moderacionMessages.resolverRevisionNegocioSuccess.message,
+      result,
+    );
+  };
 
   // Verificaciones
   solicitarVerificacion = async (req: Request, res: Response): Promise<void> => {

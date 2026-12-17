@@ -49,11 +49,13 @@ describe('Integración HU-04: GET /api/descubrimiento/buscar (búsqueda pública
       });
     assert.equal(res.status, 201, JSON.stringify(res.body));
     creados[tipoPerfil] = res.body.data.id as string;
+    // HU-12: a comerciante's business starts pendiente; approve it so it is searchable.
+    await prisma.negocio.update({ where: { id: creados[tipoPerfil] }, data: { estado: 'activo' } });
   };
 
   before(async () => {
     await auth.api.createUser({ body: { name: 'Comerciante Buscar HU04', email, password } });
-    await prisma.user.update({ where: { email }, data: { role: 'comerciante' } });
+    await prisma.user.update({ where: { email }, data: { role: 'comerciante', emailVerified: true } });
     const login = await request(app).post('/api/auth/sign-in/email').send({ email, password });
     cookies = (login.headers['set-cookie'] as unknown as string[]) || [];
 
@@ -173,5 +175,89 @@ describe('Integración HU-04: GET /api/descubrimiento/buscar (búsqueda pública
 
     assert.match(direccionOficio?.direccionEscrita ?? '', /^Zona /);
     assert.equal(direccionComercio?.direccionEscrita, 'Av. Campero 312');
+  });
+
+  it('13. busca por nombre del rubro aunque no esté en el nombre ni en la descripción (SUB-BE-14.1)', async () => {
+    const oficioActual = await prisma.negocio.findUniqueOrThrow({
+      where: { id: creados.oficio },
+      select: { rubroPrincipalId: true },
+    });
+    const rubroNombre = `GasistaUnico${Math.random().toString(36).slice(2, 8)}`;
+    const rubroTemp = await prisma.rubroGrupo.create({
+      data: {
+        slug: `gasista-${token}`,
+        nombre: rubroNombre,
+        icono: 'wrench',
+      },
+    });
+
+    try {
+      await prisma.negocio.update({
+        where: { id: creados.oficio },
+        data: { rubroPrincipalId: rubroTemp.id },
+      });
+
+      const res = await buscar({ q: rubroNombre });
+      assert.equal(res.status, 200);
+      assert.deepEqual(nombres(res), [`${token} oficio`]);
+    } finally {
+      await prisma.negocio.update({
+        where: { id: creados.oficio },
+        data: { rubroPrincipalId: oficioActual.rubroPrincipalId },
+      });
+      await prisma.rubroGrupo.delete({ where: { id: rubroTemp.id } });
+    }
+  });
+
+  it('14. filtra por abiertoAhora en SQL antes de paginar, devolviendo total y páginas correctas (SUB-BE-14.1)', async () => {
+    const alberdiDateStr = new Date().toLocaleDateString('en-CA', {
+      timeZone: 'America/Argentina/Tucuman',
+    });
+    const diaActual = new Date(`${alberdiDateStr}T12:00:00Z`).getUTCDay();
+    const aperturaManana = new Date('1970-01-01T00:00:00.000Z');
+    const cierreManana = new Date('1970-01-01T23:59:00.000Z');
+
+    try {
+      await prisma.horarioNegocio.create({
+        data: {
+          negocioId: creados.comercio,
+          diaSemana: diaActual,
+          cerrado: false,
+          horarioCorrido: true,
+          aperturaManana,
+          cierreManana,
+        },
+      });
+
+      const unoAbierto = await buscar({ q: token, abiertoAhora: 'true', limit: '1', page: '1' });
+      assert.equal(unoAbierto.status, 200);
+      assert.equal(unoAbierto.body.data.negocios.length, 1);
+      assert.equal(unoAbierto.body.data.negocios[0].id, creados.comercio);
+      assert.equal(unoAbierto.body.data.negocios[0].abiertoAhora, true);
+      assert.equal(unoAbierto.body.data.paginacion.total, 1);
+      assert.equal(unoAbierto.body.data.paginacion.totalPages, 1);
+
+      await prisma.horarioNegocio.create({
+        data: {
+          negocioId: creados.oficio,
+          diaSemana: diaActual,
+          cerrado: false,
+          horarioCorrido: true,
+          aperturaManana,
+          cierreManana,
+        },
+      });
+
+      const pagina2 = await buscar({ q: token, abiertoAhora: 'true', limit: '1', page: '2' });
+      assert.equal(pagina2.status, 200);
+      assert.equal(pagina2.body.data.negocios.length, 1);
+      assert.equal(pagina2.body.data.negocios[0].abiertoAhora, true);
+      assert.equal(pagina2.body.data.paginacion.total, 2);
+      assert.equal(pagina2.body.data.paginacion.totalPages, 2);
+    } finally {
+      await prisma.horarioNegocio.deleteMany({
+        where: { negocioId: { in: [creados.comercio, creados.oficio] } },
+      });
+    }
   });
 });

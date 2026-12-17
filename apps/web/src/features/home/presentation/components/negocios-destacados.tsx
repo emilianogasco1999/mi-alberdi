@@ -35,9 +35,6 @@ export function NegociosDestacados() {
             className="flex w-[80%] max-w-[300px] shrink-0 snap-start flex-col overflow-hidden rounded-card border border-hairline bg-white sm:w-auto sm:max-w-none"
           >
             <div className="relative h-44 bg-hairline">
-              <span className="absolute left-3 top-3 rounded-full bg-white px-3 py-1 text-[11px] font-semibold text-ink">
-                Destacado
-              </span>
               <span className="absolute bottom-3 left-3 rounded-full bg-primary px-3 py-1 text-[11px] font-semibold text-white">
                 {item.cupon}
               </span>

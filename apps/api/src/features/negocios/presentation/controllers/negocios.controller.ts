@@ -1,6 +1,7 @@
 import type { Request, Response } from 'express';
 import { z } from 'zod';
 import { prisma } from '@core/infrastructure/database/prisma.service.js';
+import { EmailNotificadorNegocio } from '@core/infrastructure/notifications/email-notificador-negocio.js';
 import { response } from '@core/presentation/utils/response.js';
 import { NotFoundError, UnauthorizedError } from '@core/domain/errors/appErrors.js';
 import type { IStorageService } from '../../../storage/domain/services/IStorageService.js';
@@ -49,10 +50,11 @@ export class NegociosController {
     this.repository = repository ?? new NegociosRepositoryImpl();
     const roles = rolUsuarioService ?? new PrismaRolUsuarioService();
     this.subirAssetsUseCase = new SubirAssetsNegocioUseCase(storage ?? new S3StorageServiceImpl());
-    this.altaWizardUseCase = new AltaNegocioWizardUseCase(this.repository, roles);
+    const notificador = new EmailNotificadorNegocio();
+    this.altaWizardUseCase = new AltaNegocioWizardUseCase(this.repository, roles, notificador);
     this.getDetalleUseCase = new GetNegocioDetalleUseCase(this.repository);
     this.getPublicoUseCase = new GetNegocioPublicoUseCase(this.repository);
-    this.crearNegocioUseCase = new CrearNegocioUseCase(this.repository, roles);
+    this.crearNegocioUseCase = new CrearNegocioUseCase(this.repository, roles, notificador);
     this.listarMisNegociosUseCase = new ListarMisNegociosUseCase(this.repository);
     this.actualizarNegocioUseCase = new ActualizarNegocioUseCase(this.repository);
     this.createSucursalUseCase = new CreateSucursalUseCase(this.repository);
@@ -70,7 +72,7 @@ export class NegociosController {
 
   altaWizard = async (req: Request, res: Response): Promise<void> => {
     if (!req.user) throw UnauthorizedError();
-    const result = await this.altaWizardUseCase.execute(req.user.id, req.body);
+    const result = await this.altaWizardUseCase.execute(req.user.id, req.body, req.user.rol);
     response(
       res,
       negociosMessages.altaSuccess.statusCode,
@@ -99,10 +101,12 @@ export class NegociosController {
 
     // Images are stored only after the body passed validation; the URLs come from the storage.
     const assets = await this.subirAssetsUseCase.execute(targetOwnerId, this.getArchivos(req));
-    const result = await this.crearNegocioUseCase.execute(targetOwnerId, {
-      ...req.body,
-      ...assets,
-    });
+    // The creator's role (not the owner's) decides the initial state: admin => activo (HU-12).
+    const result = await this.crearNegocioUseCase.execute(
+      targetOwnerId,
+      { ...req.body, ...assets },
+      req.user.rol,
+    );
     response(
       res,
       negociosMessages.altaSuccess.statusCode,

@@ -36,6 +36,7 @@ interface DashboardPageProps {
 
 /**
  * Panel unificado:
+ * - moderador: Panel de moderación (sin gestión de usuarios ni negocios propios).
  * - admin: Panel de moderación, alta de usuarios/comercios y sus propios negocios.
  * - comerciante: Sus comercios y oficios (1:N).
  */
@@ -46,8 +47,8 @@ export function DashboardPage({ initialTab }: DashboardPageProps) {
   const role = (sesion?.user as { role?: string | null } | undefined)?.role ?? storeUser?.rol;
   const nombre = sesion?.user.name?.split(' ')[0] ?? storeUser?.nombre;
 
-  if (role === 'admin') {
-    return <AdminDashboardView nombre={nombre} initialTab={initialTab} />;
+  if (role === 'admin' || role === 'moderador') {
+    return <AdminDashboardView nombre={nombre} initialTab={initialTab} rol={role} />;
   }
 
   return (

@@ -8,6 +8,7 @@ import { apiClient } from '@/core/api/api.client';
 import type {
   IUsuariosAdminRepository,
   ListarUsuariosParams,
+  ResetPasswordTemporalResult,
   UsuarioAdminItem,
 } from '../../domain/repositories/usuarios-admin.repository.interface';
 
@@ -32,6 +33,13 @@ export class UsuariosAdminRepositoryImpl implements IUsuariosAdminRepository {
     const { data } = await apiClient.post<ApiSuccessResponse<UsuarioPublicoDto>>(
       '/admin/usuarios',
       input,
+    );
+    return data.data;
+  }
+
+  async resetPasswordTemporal(usuarioId: string): Promise<ResetPasswordTemporalResult> {
+    const { data } = await apiClient.post<ApiSuccessResponse<ResetPasswordTemporalResult>>(
+      `/admin/usuarios/${encodeURIComponent(usuarioId)}/reset-password`,
     );
     return data.data;
   }
