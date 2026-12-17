@@ -98,6 +98,12 @@ export const cambiarContrasenaSchema = z
 
 export const CambiarContrasenaSchema = cambiarContrasenaSchema;
 
+export const resetPasswordAdminResponseSchema = z.object({
+  usuarioId: z.string().min(1),
+  contrasenaTemporal: z.string().min(8),
+  debeCambiarContrasena: z.literal(true),
+});
+
 export type CrearUsuarioComercianteInput = z.infer<
   typeof crearUsuarioComercianteSchema
 >;
