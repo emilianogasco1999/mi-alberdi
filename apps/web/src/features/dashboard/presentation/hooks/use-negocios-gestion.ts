@@ -4,7 +4,7 @@ import { useState, useTransition } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
-import { ROUTES } from '@/core/config/routes';
+import { revalidateNegocioPublico } from '../actions/revalidate-negocio.action';
 import {
   GuardarNegocioUseCase,
   ListarMisNegociosUseCase,
@@ -51,6 +51,7 @@ export function useGuardarNegocio(options?: { onSuccess?: () => void }) {
         queryClient.invalidateQueries({ queryKey: MIS_NEGOCIOS_KEY }),
         queryClient.invalidateQueries({ queryKey: ['admin', 'negocios-activos'] }),
         queryClient.invalidateQueries({ queryKey: ['admin', 'usuarios'] }),
+        revalidateNegocioPublico(negocio.slug).catch(() => undefined),
       ]);
       toast.success(
         mensajeGuardadoNegocio({
@@ -59,6 +60,7 @@ export function useGuardarNegocio(options?: { onSuccess?: () => void }) {
           estado: negocio.estado,
         }),
       );
+      router.refresh();
       if (options?.onSuccess) {
         options.onSuccess();
       } else {
