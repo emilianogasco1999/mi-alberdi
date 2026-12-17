@@ -1,4 +1,5 @@
 import { betterAuth } from 'better-auth';
+import { createAuthMiddleware } from 'better-auth/api';
 import { prismaAdapter } from 'better-auth/adapters/prisma';
 import { admin } from 'better-auth/plugins';
 import { prisma } from '../database/prisma.service.js';
@@ -173,5 +174,23 @@ export const auth = betterAuth({
         },
       },
     },
+  },
+  hooks: {
+    after: createAuthMiddleware(async (ctx) => {
+      if (ctx.path !== '/change-password') return;
+      const user = ctx.context.session?.user;
+      if (!user || ctx.context.returned instanceof Error) return;
+
+      await prisma.user.update({
+        where: { id: user.id },
+        data: { debeCambiarContrasena: false },
+      });
+
+      // Sincroniza el DTO devuelto por /change-password para que no retorne el valor previo (true)
+      const returned = ctx.context.returned as { user?: Record<string, unknown> } | undefined;
+      if (returned && typeof returned === 'object' && returned.user) {
+        returned.user.debeCambiarContrasena = false;
+      }
+    }),
   },
 });

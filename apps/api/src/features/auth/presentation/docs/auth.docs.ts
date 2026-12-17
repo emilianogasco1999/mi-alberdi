@@ -301,4 +301,56 @@
  *         description: Límite de intentos excedido (AUTH_RATE_LIMIT)
  */
 
+/**
+ * @openapi
+ * /api/auth/change-password:
+ *   post:
+ *     summary: Cambiar contraseña del usuario autenticado (Better Auth)
+ *     description: >
+ *       Permite al usuario autenticado cambiar su contraseña validando la contraseña actual.
+ *       Opcionalmente revoca todas las demás sesiones activas (`revokeOtherSessions: true`).
+ *       Además limpia la marca `debeCambiarContrasena` a `false` si estaba activa.
+ *     tags: [Auth]
+ *     security:
+ *       - bearerAuth: []
+ *       - cookieAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [currentPassword, newPassword]
+ *             properties:
+ *               currentPassword:
+ *                 type: string
+ *                 example: PasswordActual123!
+ *               newPassword:
+ *                 type: string
+ *                 example: PasswordNueva456!
+ *               revokeOtherSessions:
+ *                 type: boolean
+ *                 default: false
+ *                 description: Si es true, cierra todas las demás sesiones activas del usuario
+ *     responses:
+ *       200:
+ *         description: Contraseña actualizada exitosamente
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 token:
+ *                   type: string
+ *                   nullable: true
+ *                 user:
+ *                   type: object
+ *       400:
+ *         description: Contraseña actual incorrecta o nueva contraseña inválida
+ *       401:
+ *         description: No autenticado / Sesión inválida
+ *       429:
+ *         description: Demasiados intentos fallidos (AUTH_RATE_LIMIT)
+ */
+
 

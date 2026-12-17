@@ -9,8 +9,8 @@ export const metadata: Metadata = {
 export default async function Page({
   searchParams,
 }: {
-  searchParams: Promise<{ returnUrl?: string }>;
+  searchParams: Promise<{ returnUrl?: string; restablecida?: string }>;
 }) {
-  const { returnUrl } = await searchParams;
-  return <LoginPage returnUrl={returnUrl} />;
+  const { returnUrl, restablecida } = await searchParams;
+  return <LoginPage returnUrl={returnUrl} passwordResetSuccess={restablecida === '1'} />;
 }
