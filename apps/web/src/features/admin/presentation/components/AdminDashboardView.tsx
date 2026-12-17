@@ -8,6 +8,7 @@ import {
   Briefcase,
   ClipboardCheck,
   ChevronDown,
+  KeyRound,
   LayoutGrid,
   Plus,
   Search,
@@ -37,6 +38,12 @@ import { ResponsiveModal } from '@/components/ui/responsive-modal';
 import { ScrollableList } from '@/components/ui/scrollable-list';
 import { FormSkeleton, ListRowSkeleton } from '@/components/ui/skeleton';
 import { useUsuariosAdmin } from '../hooks/useUsuariosAdmin';
+import { useResetPasswordAdminMutation } from '../mutations/useResetPasswordAdminMutation';
+import type { UsuarioAdminItem } from '../../domain/repositories/usuarios-admin.repository.interface';
+import {
+  CredencialesModal,
+  type CredencialesGeneradas,
+} from '../../components/credenciales-modal';
 import {
   getAllowedTabs,
   resolveActiveTab,
@@ -112,6 +119,8 @@ export function AdminDashboardView({ nombre, initialTab, rol }: AdminDashboardVi
   const [paginaUsuarios, setPaginaUsuarios] = useState(1);
   const [mostrarCrearUsuario, setMostrarCrearUsuario] = useState(false);
   const [comercioModalPropietarioId, setComercioModalPropietarioId] = useState<string | null>(null);
+  const [usuarioAResetear, setUsuarioAResetear] = useState<UsuarioAdminItem | null>(null);
+  const [credencialesReset, setCredencialesReset] = useState<CredencialesGeneradas | null>(null);
 
   const [paginaReportes, setPaginaReportes] = useState(1);
   const [solicitudARechazar, setSolicitudARechazar] = useState<SolicitudVerificacionDTO | null>(
@@ -119,6 +128,26 @@ export function AdminDashboardView({ nombre, initialTab, rol }: AdminDashboardVi
   );
   const [motivoRechazo, setMotivoRechazo] = useState('');
   const [motivoError, setMotivoError] = useState<string | null>(null);
+
+  const resetPasswordMutation = useResetPasswordAdminMutation();
+
+  const handleConfirmarResetPassword = async () => {
+    if (!usuarioAResetear) return;
+    try {
+      const result = await resetPasswordMutation.mutateAsync(usuarioAResetear.id);
+      const target = usuarioAResetear;
+      setUsuarioAResetear(null);
+      setCredencialesReset({
+        nombre: target.nombre,
+        email: target.email,
+        password: result.contrasenaTemporal,
+      });
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : 'No pudimos generar la contraseña temporal.',
+      );
+    }
+  };
 
   const verificacionesQuery = useQuery({
     queryKey: ['admin', 'verificaciones', paginaPendientes],
@@ -624,7 +653,16 @@ export function AdminDashboardView({ nombre, initialTab, rol }: AdminDashboardVi
                             </p>
                           </div>
 
-                          <div className="flex shrink-0 items-center gap-2">
+                          <div className="flex flex-wrap shrink-0 items-center gap-2">
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={() => setUsuarioAResetear(usuario)}
+                            >
+                              <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
+                              Generar contraseña temporal
+                            </Button>
                             <Button
                               type="button"
                               variant="outline"
@@ -820,6 +858,55 @@ export function AdminDashboardView({ nombre, initialTab, rol }: AdminDashboardVi
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <Dialog
+        open={Boolean(usuarioAResetear)}
+        onOpenChange={(open) => {
+          if (!open && !resetPasswordMutation.isPending) {
+            setUsuarioAResetear(null);
+          }
+        }}
+      >
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="font-display text-xl text-ink">
+              ¿Generar contraseña temporal?
+            </DialogTitle>
+            <DialogDescription className="text-sm text-muted">
+              Se generará una nueva contraseña temporal para{' '}
+              <span className="font-semibold text-ink">{usuarioAResetear?.nombre}</span> (
+              {usuarioAResetear?.email}), se cerrarán sus sesiones activas y deberá cambiarla al
+              volver a ingresar.
+            </DialogDescription>
+          </DialogHeader>
+
+          <DialogFooter className="gap-2 sm:gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={resetPasswordMutation.isPending}
+              onClick={() => setUsuarioAResetear(null)}
+            >
+              Cancelar
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              disabled={resetPasswordMutation.isPending}
+              onClick={handleConfirmarResetPassword}
+            >
+              {resetPasswordMutation.isPending ? 'Generando...' : 'Generar contraseña'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <CredencialesModal
+        credenciales={credencialesReset}
+        variant="reset"
+        onClose={() => setCredencialesReset(null)}
+      />
     </main>
   );
 }

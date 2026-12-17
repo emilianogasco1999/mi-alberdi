@@ -20,7 +20,14 @@ export interface ListarUsuariosParams {
   q?: string;
 }
 
+export interface ResetPasswordTemporalResult {
+  usuarioId: string;
+  contrasenaTemporal: string;
+  debeCambiarContrasena: boolean;
+}
+
 export interface IUsuariosAdminRepository {
   listarUsuarios(params?: ListarUsuariosParams): Promise<ListadoPaginadoDTO<UsuarioAdminItem>>;
   crearComerciante(input: CrearUsuarioComercianteInput): Promise<UsuarioPublicoDto>;
+  resetPasswordTemporal(usuarioId: string): Promise<ResetPasswordTemporalResult>;
 }
