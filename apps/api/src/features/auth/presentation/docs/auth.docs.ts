@@ -309,7 +309,7 @@
  *     description: >
  *       Permite al usuario autenticado cambiar su contraseña validando la contraseña actual.
  *       Opcionalmente revoca todas las demás sesiones activas (`revokeOtherSessions: true`).
- *       Además limpia la marca `debeCambiarContrasena` a `false` si estaba activa.
+ *       Envía automáticamente el correo de aviso "Tu contraseña fue actualizada".
  *     tags: [Auth]
  *     security:
  *       - bearerAuth: []
@@ -334,7 +334,7 @@
  *                 description: Si es true, cierra todas las demás sesiones activas del usuario
  *     responses:
  *       200:
- *         description: Contraseña actualizada exitosamente
+ *         description: Contraseña actualizada exitosamente y aviso enviado por correo
  *         content:
  *           application/json:
  *             schema:
