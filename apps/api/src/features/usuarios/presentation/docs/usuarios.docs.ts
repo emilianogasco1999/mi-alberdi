@@ -94,6 +94,58 @@
 
 /**
  * @openapi
+ * /api/admin/usuarios/{id}/reset-password:
+ *   post:
+ *     summary: Generar contraseña temporal para un usuario (Admin / Moderador)
+ *     description: >
+ *       Genera automáticamente una contraseña temporal aleatoria en el servidor, la asigna al
+ *       usuario indicado, revoca sus sesiones activas y lo marca con `debeCambiarContrasena: true`.
+ *       No envía correo electrónico; devuelve la contraseña temporal una única vez para entrega manual.
+ *     tags: [Usuarios]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: ID del usuario al que se le restablece la contraseña
+ *     responses:
+ *       200:
+ *         description: Contraseña temporal generada exitosamente
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 ok:
+ *                   type: boolean
+ *                   example: true
+ *                 message:
+ *                   type: string
+ *                   example: Contraseña temporal generada exitosamente
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     usuarioId:
+ *                       type: string
+ *                     contrasenaTemporal:
+ *                       type: string
+ *                       description: Contraseña temporal generada (devuelta una única vez)
+ *                     debeCambiarContrasena:
+ *                       type: boolean
+ *                       example: true
+ *       401:
+ *         description: No autenticado / Sesión inválida
+ *       403:
+ *         description: No autorizado / Requiere rol de Administrador o Moderador
+ *       404:
+ *         description: Usuario no encontrado
+ */
+
+/**
+ * @openapi
  * /api/usuarios/perfil:
  *   get:
  *     summary: Obtener el perfil propio del usuario autenticado

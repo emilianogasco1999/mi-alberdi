@@ -38,14 +38,14 @@ interface ResultadosNegociosProps {
 }
 
 export function ResultadosNegocios({ modo = 'completo' }: ResultadosNegociosProps) {
-  const { q, tipo, page, actualizar, cambiarPagina } = useBusquedaUrl();
+  const { q, tipo, abierto, page, actualizar, cambiarPagina } = useBusquedaUrl();
   const esHome = modo === 'home';
   const limit = esHome ? LIMITE_HOME : LIMITE_RESULTADOS;
   const paginaActual = esHome ? 1 : page;
 
-  const consulta = useBuscarNegocios({ q, tipo, page: paginaActual, limit });
+  const consulta = useBuscarNegocios({ q, tipo, abierto, page: paginaActual, limit });
 
-  const limpiarFiltros = () => actualizar('', 'todos');
+  const limpiarFiltros = () => actualizar('', 'todos', false);
 
   if (consulta.isPending) return <GrillaSkeleton cantidad={limit} />;
 
@@ -72,16 +72,10 @@ export function ResultadosNegocios({ modo = 'completo' }: ResultadosNegociosProp
 
   if (negocios.length === 0) {
     return (
-      <div className="space-y-6">
-        <ResultadosVacio hayFiltros={q !== '' || tipo !== 'todos'} onLimpiar={limpiarFiltros} />
-        {esHome && (
-          <div className="flex justify-center">
-            <Button asChild variant="outline" className="rounded-full px-6">
-              <Link href={ROUTES.negociosConFiltros(q, tipo)}>Ver más negocios</Link>
-            </Button>
-          </div>
-        )}
-      </div>
+      <ResultadosVacio
+        hayFiltros={q !== '' || tipo !== 'todos' || abierto}
+        onLimpiar={limpiarFiltros}
+      />
     );
   }
 

@@ -10,20 +10,22 @@ const buscarNegocios = new BuscarNegociosUseCase(new NegociosBusquedaRepositoryI
 interface UseBuscarNegociosOptions {
   q: string;
   tipo: TipoBusquedaHome;
+  abierto: boolean;
   page?: number;
   limit?: number;
 }
 
-/** Paged search driven by the URL (`q`, `tipo`, `page`). */
+/** Paged search driven by the URL (`q`, `tipo`, `abierto`, `page`); a new query resets to the first page. */
 export function useBuscarNegocios({
   q,
   tipo,
+  abierto,
   page = 1,
   limit = LIMITE_RESULTADOS,
 }: UseBuscarNegociosOptions) {
   return useQuery({
-    queryKey: ['buscar-negocios', q, tipo, page, limit],
-    queryFn: ({ signal }) => buscarNegocios.execute({ q, tipo, page, limit, signal }),
+    queryKey: ['buscar-negocios', q, tipo, abierto, page, limit],
+    queryFn: ({ signal }) => buscarNegocios.execute({ q, tipo, abierto, page, limit, signal }),
     placeholderData: keepPreviousData,
   });
 }

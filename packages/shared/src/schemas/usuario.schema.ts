@@ -104,3 +104,6 @@ export type CrearUsuarioComercianteInput = z.infer<
 export type ActualizarPerfilInput = z.infer<typeof actualizarPerfilSchema>;
 export type CambiarContrasenaInput = z.infer<typeof cambiarContrasenaSchema>;
 export type UsuarioPublicoDto = z.infer<typeof usuarioPublicoSchema>;
+export type ResetPasswordAdminResponseDto = z.infer<
+  typeof resetPasswordAdminResponseSchema
+>;
