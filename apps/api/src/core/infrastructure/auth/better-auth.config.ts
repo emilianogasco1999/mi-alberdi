@@ -1,4 +1,5 @@
 import { betterAuth } from 'better-auth';
+import { createAuthMiddleware } from 'better-auth/api';
 import { prismaAdapter } from 'better-auth/adapters/prisma';
 import { admin } from 'better-auth/plugins';
 import { prisma } from '../database/prisma.service.js';
@@ -6,6 +7,7 @@ import { getEmailService } from '../email/email.provider.js';
 import { buildVerificationEmail } from '../email/verification-email.template.js';
 import { buildWelcomeEmail } from '../email/welcome-email.template.js';
 import { buildPasswordResetEmail } from '../email/password-reset-email.template.js';
+import { buildPasswordChangedEmail } from '../email/password-changed-email.template.js';
 import { buildAdminNuevoUsuarioEmail } from '../email/admin-alert-email.templates.js';
 import {
   resolveAdminAlertRecipients,
@@ -173,5 +175,29 @@ export const auth = betterAuth({
         },
       },
     },
+  },
+  hooks: {
+    after: createAuthMiddleware(async (ctx) => {
+      if (ctx.path !== '/change-password') return;
+      const user = ctx.context.session?.user;
+      if (!user || ctx.context.returned instanceof Error) return;
+
+      await prisma.user.update({
+        where: { id: user.id },
+        data: { debeCambiarContrasena: false },
+      });
+
+      const emailPayload = buildPasswordChangedEmail({
+        to: user.email,
+        nombre: user.name,
+        profileUrl: `${getAppExploreUrl()}/perfil`,
+      });
+
+      void getEmailService()
+        .sendEmail(emailPayload)
+        .catch((error: unknown) => {
+          console.error('[PasswordChanged] Error enviando aviso de cambio de contraseña:', error);
+        });
+    }),
   },
 });
