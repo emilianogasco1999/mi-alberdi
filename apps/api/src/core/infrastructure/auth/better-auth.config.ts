@@ -2,6 +2,7 @@ import { betterAuth } from 'better-auth';
 import { createAuthMiddleware } from 'better-auth/api';
 import { prismaAdapter } from 'better-auth/adapters/prisma';
 import { admin } from 'better-auth/plugins';
+import { envs } from '@config/environment.js';
 import { prisma } from '../database/prisma.service.js';
 import { getEmailService } from '../email/email.provider.js';
 import { buildVerificationEmail } from '../email/verification-email.template.js';
@@ -87,19 +88,44 @@ export const handleUserCreatedAlerts = async (user: {
 };
 
 export const auth = betterAuth({
-  baseURL: process.env.BETTER_AUTH_URL || `http://localhost:${process.env.PORT_API || 4000}`,
+  baseURL: envs.BETTER_AUTH_URL || `http://localhost:${envs.PORT_API || 4000}`,
   secret:
     process.env.BETTER_AUTH_SECRET ||
-    process.env.JWT_SECRET ||
+    envs.JWT_SECRET ||
     'secret-key-better-auth-mi-alberdi-2026',
   database: prismaAdapter(prisma, {
     provider: 'postgresql',
   }),
-  trustedOrigins: [
-    process.env.CORS_ORIGIN || 'http://localhost:3000',
-    'http://localhost:3000',
-    'http://127.0.0.1:3000',
-  ],
+  trustedOrigins: Array.from(
+    new Set(
+      [
+        envs.CORS_ORIGIN || 'http://localhost:3000',
+        envs.BETTER_AUTH_URL,
+        'http://localhost:3000',
+        'http://127.0.0.1:3000',
+      ].filter((origin): origin is string => Boolean(origin)),
+    ),
+  ),
+  // Si el email ya existe en Mi Alberdi (incluso si aún no verificó su correo),
+  // vincula la cuenta de Google al usuario existente (Google garantiza email verificado),
+  // marca emailVerified=true y preserva su rol y datos sin pedir contraseña.
+  account: {
+    accountLinking: {
+      enabled: true,
+      trustedProviders: ['google'],
+      requireLocalEmailVerified: false,
+    },
+  },
+  ...(envs.GOOGLE_CLIENT_ID && envs.GOOGLE_CLIENT_SECRET
+    ? {
+        socialProviders: {
+          google: {
+            clientId: envs.GOOGLE_CLIENT_ID,
+            clientSecret: envs.GOOGLE_CLIENT_SECRET,
+          },
+        },
+      }
+    : {}),
   plugins: [
     admin({
       defaultRole: 'vecino',
@@ -132,11 +158,21 @@ export const auth = betterAuth({
     requireEmailVerification: true,
     resetPasswordTokenExpiresIn: 3600,
     sendResetPassword: async ({ user, url }) => {
+      const accounts = await prisma.account.findMany({
+        where: { userId: user.id },
+        select: { providerId: true },
+      });
+      const hasCredential = accounts.some((acc) => acc.providerId === 'credential');
+      const hasGoogle = accounts.some((acc) => acc.providerId === 'google');
+      const isGoogleOnly = hasGoogle && !hasCredential;
+
       const emailPayload = buildPasswordResetEmail({
         to: user.email,
         nombre: user.name,
         url,
         expiresInMinutes: 60,
+        isGoogleOnly,
+        loginUrl: `${getAppExploreUrl()}/login`,
       });
 
       void getEmailService()
