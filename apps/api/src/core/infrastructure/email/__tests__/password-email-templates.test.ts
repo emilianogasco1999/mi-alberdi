@@ -86,4 +86,22 @@ describe('Templates de Contraseña (SUB-BE-11.3)', () => {
     assert.doesNotMatch(xssPayload.html, /<img src=x/);
     assert.match(xssPayload.html, /&lt;img src=x onerror=alert\(1\)&gt;/);
   });
+
+  it('buildPasswordResetEmail para cuentas creadas con Google informa que usa Google y ofrece fallback para crear clave', () => {
+    const resetUrl = 'http://localhost:3000/restablecer-contrasena?token=google_reset_1';
+    const payload = buildPasswordResetEmail({
+      to: 'vecino.google@mialberdi.com',
+      nombre: 'María',
+      url: resetUrl,
+      isGoogleOnly: true,
+      loginUrl: 'http://localhost:3000/login',
+    });
+
+    assert.match(payload.subject, /Tu cuenta usa Google/);
+    assert.match(payload.html, /no tiene una contraseña asignada/);
+    assert.match(payload.html, /Ingresar con Google/);
+    assert.match(payload.html, /http:\/\/localhost:3000\/login/);
+    assert.match(payload.html, /google_reset_1/);
+    assert.match(payload.text, /Continuar con Google/);
+  });
 });
