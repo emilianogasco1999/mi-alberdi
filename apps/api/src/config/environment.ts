@@ -53,6 +53,9 @@ const envSchema = z.object({
     .string()
     .default('http://localhost:3000/verificar-email'),
   ADMIN_ALERT_EMAILS: z.string().default(''),
+  BETTER_AUTH_URL: z.string().default(''),
+  GOOGLE_CLIENT_ID: z.string().default(''),
+  GOOGLE_CLIENT_SECRET: z.string().default(''),
 });
 
 
