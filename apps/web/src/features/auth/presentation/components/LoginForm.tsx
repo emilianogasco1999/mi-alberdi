@@ -15,6 +15,8 @@ import {
   VerificationRateLimitError,
 } from '../../domain/errors/auth.errors';
 import { buildVerificationCallbackUrl } from '../../domain/services/email-verification-state';
+import { resolveOAuthErrorMessage } from '../../domain/services/oauth-error-message';
+import { useGoogleOAuthCallback } from '../hooks/useGoogleOAuthCallback';
 import { useLoginMutation } from '../mutations/useLoginMutation';
 import { useResendVerificationMutation } from '../mutations/useResendVerificationMutation';
 import { loginSchema, type LoginFormValues } from '../validation/login.validation';
@@ -24,10 +26,25 @@ const GENERIC_ERROR_MESSAGE = 'No pudimos iniciar sesión. Intentá de nuevo en 
 interface LoginFormProps {
   returnUrl?: string | null;
   passwordResetSuccess?: boolean;
+  oauthProvider?: string | null;
+  oauthError?: string | null;
 }
 
-export function LoginForm({ returnUrl, passwordResetSuccess }: LoginFormProps) {
-  const { mutate: login, isPending, isError, error: loginError } = useLoginMutation({ returnUrl });
+export function LoginForm({
+  returnUrl,
+  passwordResetSuccess,
+  oauthProvider,
+  oauthError,
+}: LoginFormProps) {
+  const { mutate: login, isPending: isLoginPending, isError, error: loginError } = useLoginMutation({
+    returnUrl,
+  });
+  const { isCompletingOAuth, oauthCallbackError } = useGoogleOAuthCallback({
+    oauthProvider,
+    returnUrl,
+  });
+  const isPending = isLoginPending || isCompletingOAuth;
+  const oauthErrorMessage = oauthCallbackError ?? resolveOAuthErrorMessage(oauthError);
   const {
     mutate: resendVerification,
     isPending: isResending,
@@ -69,6 +86,16 @@ export function LoginForm({ returnUrl, passwordResetSuccess }: LoginFormProps) {
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="w-full space-y-4">
+      {isCompletingOAuth && (
+        <div
+          role="status"
+          className="flex items-center gap-2.5 rounded-input border border-primary/25 bg-primary/5 px-4 py-3 text-sm text-primary-dark"
+        >
+          <Loader2 className="h-4 w-4 shrink-0 animate-spin text-primary" aria-hidden="true" />
+          <p>Completando tu ingreso con Google...</p>
+        </div>
+      )}
+
       {passwordResetSuccess && (
         <div
           role="status"
@@ -130,13 +157,13 @@ export function LoginForm({ returnUrl, passwordResetSuccess }: LoginFormProps) {
         </div>
       )}
 
-      {isError && !isEmailNotVerified && (
+      {((isError && !isEmailNotVerified) || oauthErrorMessage) && (
         <div
           role="alert"
           className="flex items-start gap-2.5 rounded-input border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
         >
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-          <p>{errorMessage}</p>
+          <p>{isError && !isEmailNotVerified ? errorMessage : oauthErrorMessage}</p>
         </div>
       )}
 

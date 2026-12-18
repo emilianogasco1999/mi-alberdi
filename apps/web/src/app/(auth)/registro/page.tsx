@@ -7,10 +7,10 @@ export const metadata: Metadata = {
 };
 
 interface PageProps {
-  searchParams: Promise<{ returnUrl?: string }>;
+  searchParams: Promise<{ returnUrl?: string; error?: string }>;
 }
 
 export default async function Page({ searchParams }: PageProps) {
-  const { returnUrl } = await searchParams;
-  return <RegisterPage returnUrl={returnUrl} />;
+  const { returnUrl, error } = await searchParams;
+  return <RegisterPage returnUrl={returnUrl} oauthError={error} />;
 }
