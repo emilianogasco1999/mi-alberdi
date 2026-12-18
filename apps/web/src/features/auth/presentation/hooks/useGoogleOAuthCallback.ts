@@ -22,13 +22,12 @@ export function useGoogleOAuthCallback({
 }: UseGoogleOAuthCallbackOptions) {
   const router = useRouter();
   const setSession = useAuthStore((state) => state.setSession);
-  const handledRef = useRef(false);
+  const completedRef = useRef(false);
   const [isCompletingOAuth, setIsCompletingOAuth] = useState(oauthProvider === 'google');
   const [oauthCallbackError, setOauthCallbackError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (oauthProvider !== 'google' || handledRef.current) return;
-    handledRef.current = true;
+    if (oauthProvider !== 'google' || completedRef.current) return;
 
     let cancelled = false;
     const authRepository = new AuthRepositoryImpl();
@@ -36,7 +35,8 @@ export function useGoogleOAuthCallback({
     authRepository
       .getMe()
       .then((userEntity) => {
-        if (cancelled) return;
+        if (cancelled || completedRef.current) return;
+        completedRef.current = true;
 
         const user = userEntity.toDTO();
         setSession(user);
@@ -44,7 +44,7 @@ export function useGoogleOAuthCallback({
         router.replace(resolvePostLoginRoute(user.rol, returnUrl));
       })
       .catch(() => {
-        if (cancelled) return;
+        if (cancelled || completedRef.current) return;
         setOauthCallbackError(
           'No pudimos validar tu sesión con Google. Intentá ingresar nuevamente.',
         );
