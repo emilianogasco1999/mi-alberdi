@@ -1,8 +1,10 @@
 'use client';
 
-import { AlertCircle, CheckCircle2, KeyRound, Loader2 } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
+import { AlertCircle, CheckCircle2, KeyRound, Loader2, ShieldCheck } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { authClient } from '@/lib/auth-client';
 import { PasswordField } from '@/components/Form/PasswordField';
 import { Button } from '@/components/ui/button';
 import { FieldGroup } from '@/components/ui/field';
@@ -13,6 +15,20 @@ import {
 } from '../validation/cambiar-contrasena.validation';
 
 export function CambiarContrasenaForm() {
+  const { data: accounts, isPending: isLoadingAccounts } = useQuery({
+    queryKey: ['auth', 'accounts'],
+    queryFn: async () => {
+      const { data, error } = await authClient.listAccounts();
+      if (error) throw error;
+      return data ?? [];
+    },
+    staleTime: 60_000,
+  });
+
+  const hasCredentialAccount = accounts?.some((acc) => acc.providerId === 'credential') ?? true;
+  const hasGoogleAccount = accounts?.some((acc) => acc.providerId === 'google') ?? false;
+  const isGoogleOnly = Boolean(accounts && !hasCredentialAccount && hasGoogleAccount);
+
   const {
     mutate,
     isPending,
@@ -51,6 +67,54 @@ export function CambiarContrasenaForm() {
       },
     );
   };
+
+  if (isLoadingAccounts) {
+    return (
+      <section
+        aria-labelledby="cambiar-contrasena-titulo"
+        className="max-w-xl rounded-panel border border-hairline bg-white p-6"
+      >
+        <div className="mb-4 space-y-2">
+          <div className="h-5 w-40 animate-pulse rounded bg-hairline" />
+          <div className="h-3.5 w-72 animate-pulse rounded bg-hairline" />
+        </div>
+        <div className="h-24 animate-pulse rounded-input bg-surface-faint" />
+      </section>
+    );
+  }
+
+  if (isGoogleOnly) {
+    return (
+      <section
+        aria-labelledby="cambiar-contrasena-titulo"
+        className="max-w-xl rounded-panel border border-hairline bg-white p-6"
+      >
+        <div className="mb-4">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-primary">
+            <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+            Seguridad de la cuenta
+          </span>
+          <h2 id="cambiar-contrasena-titulo" className="mt-2 font-display text-lg font-bold text-ink">
+            Contraseña de acceso
+          </h2>
+          <p className="mt-1 text-xs text-muted">
+            Tu acceso está gestionado mediante tu cuenta de Google.
+          </p>
+        </div>
+
+        <div className="flex items-start gap-3 rounded-input border border-primary/20 bg-primary/5 p-4 text-sm text-ink">
+          <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
+          <div className="space-y-1">
+            <p className="font-semibold text-ink">Tu cuenta está vinculada con Google</p>
+            <p className="text-xs leading-relaxed text-muted">
+              Iniciás sesión de forma segura con Google, por lo que no tenés una contraseña local
+              asignada en Mi Alberdi.
+            </p>
+          </div>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section
