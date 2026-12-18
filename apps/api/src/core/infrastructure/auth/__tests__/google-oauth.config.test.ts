@@ -4,10 +4,11 @@ import { envs } from '@config/environment.js';
 import { auth } from '../better-auth.config.js';
 
 describe('Configuración de Google OAuth en Better Auth (SUB-BE-16.1)', () => {
-  it('habilita accountLinking confiable para Google cuando el email ya existe', () => {
+  it('habilita accountLinking confiable para Google incluso si el usuario local aún no verificó email', () => {
     const accountLinking = auth.options.account?.accountLinking;
     assert.ok(accountLinking, 'Debe existir configuración de accountLinking');
     assert.equal(accountLinking.enabled, true);
+    assert.equal(accountLinking.requireLocalEmailVerified, false);
     assert.ok(
       accountLinking.trustedProviders?.includes('google'),
       'Google debe figurar en trustedProviders para vincular cuentas existentes por email',

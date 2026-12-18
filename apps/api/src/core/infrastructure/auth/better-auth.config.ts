@@ -106,12 +106,14 @@ export const auth = betterAuth({
       ].filter((origin): origin is string => Boolean(origin)),
     ),
   ),
-  // Si el email ya existe en Mi Alberdi, vincula la cuenta de Google al usuario
-  // existente (Google garantiza email verificado) preservando su rol y datos.
+  // Si el email ya existe en Mi Alberdi (incluso si aún no verificó su correo),
+  // vincula la cuenta de Google al usuario existente (Google garantiza email verificado),
+  // marca emailVerified=true y preserva su rol y datos sin pedir contraseña.
   account: {
     accountLinking: {
       enabled: true,
       trustedProviders: ['google'],
+      requireLocalEmailVerified: false,
     },
   },
   ...(envs.GOOGLE_CLIENT_ID && envs.GOOGLE_CLIENT_SECRET
@@ -156,11 +158,21 @@ export const auth = betterAuth({
     requireEmailVerification: true,
     resetPasswordTokenExpiresIn: 3600,
     sendResetPassword: async ({ user, url }) => {
+      const accounts = await prisma.account.findMany({
+        where: { userId: user.id },
+        select: { providerId: true },
+      });
+      const hasCredential = accounts.some((acc) => acc.providerId === 'credential');
+      const hasGoogle = accounts.some((acc) => acc.providerId === 'google');
+      const isGoogleOnly = hasGoogle && !hasCredential;
+
       const emailPayload = buildPasswordResetEmail({
         to: user.email,
         nombre: user.name,
         url,
         expiresInMinutes: 60,
+        isGoogleOnly,
+        loginUrl: `${getAppExploreUrl()}/login`,
       });
 
       void getEmailService()
