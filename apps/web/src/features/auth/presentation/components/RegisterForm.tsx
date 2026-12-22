@@ -8,6 +8,7 @@ import { PasswordField } from '@/components/Form/PasswordField';
 import { Button } from '@/components/ui/button';
 import { FieldGroup } from '@/components/ui/field';
 import { EmailAlreadyRegisteredError } from '../../domain/errors/auth.errors';
+import { resolveOAuthErrorMessage } from '../../domain/services/oauth-error-message';
 import { useRegisterMutation } from '../mutations/useRegisterMutation';
 import { registroVecinoSchema, type RegisterFormValues } from '../validation/register.validation';
 
@@ -15,10 +16,12 @@ const GENERIC_ERROR_MESSAGE = 'No pudimos crear tu cuenta. Intentá de nuevo en 
 
 interface RegisterFormProps {
   returnUrl?: string | null;
+  oauthError?: string | null;
 }
 
-export function RegisterForm({ returnUrl }: RegisterFormProps) {
+export function RegisterForm({ returnUrl, oauthError }: RegisterFormProps) {
   const { mutate: registerUser, isPending, isError, error: registerError } = useRegisterMutation({ returnUrl });
+  const oauthErrorMessage = resolveOAuthErrorMessage(oauthError);
 
   const {
     register,
@@ -34,13 +37,13 @@ export function RegisterForm({ returnUrl }: RegisterFormProps) {
 
   return (
     <form onSubmit={handleSubmit((values) => registerUser(values))} className="w-full space-y-4" noValidate>
-      {isError && (
+      {(isError || oauthErrorMessage) && (
         <div
           role="alert"
           className="flex items-start gap-2.5 rounded-input border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
         >
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-          <p>{errorMessage}</p>
+          <p>{isError ? errorMessage : oauthErrorMessage}</p>
         </div>
       )}
 
