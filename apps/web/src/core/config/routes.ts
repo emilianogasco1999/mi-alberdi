@@ -21,6 +21,9 @@ export const ROUTES = {
   },
   admin: '/admin',
   adminUsuarios: '/admin/usuarios',
+  accesoDenegado: '/acceso-denegado',
+  accesoDenegadoConOrigen: (from: string) =>
+    `/acceso-denegado?from=${encodeURIComponent(from)}` as const,
   dashboard: '/dashboard',
   negocioNuevo: '/dashboard/negocios/nuevo',
   negocioEditar: (id: string) => `/dashboard/negocios/${id}/editar` as const,
