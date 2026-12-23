@@ -1,381 +1,264 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { useSearchParams } from 'next/navigation';
-import { Check, ShieldCheck, Zap, CreditCard, Sparkles, AlertCircle, ArrowRight } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { isAxiosError } from 'axios';
+import { AlertCircle, ShieldCheck } from 'lucide-react';
+import { Breadcrumb } from '@/components/ui/breadcrumb';
 import { apiClient } from '@/core/api/api.client';
+import { ROUTES } from '@/core/config/routes';
 import { useAuthStore } from '@/core/store/auth.store';
-import type { PlanCatalogoDTO, PreferenciaMpResponseDTO } from '@mi-alberdi/shared';
+import type {
+  CodigoPlan,
+  NegocioResponseDto,
+  PreferenciaMpResponseDTO,
+} from '@mi-alberdi/shared';
+import { PLANES_CATALOGO_VISUAL } from '../../domain/constants/planes.content';
+import { PlanCard } from '../components/PlanCard';
+import { PlanesHero } from '../components/PlanesHero';
+import { PromoLanzamientoBanner } from '../components/PromoLanzamientoBanner';
+import { RoiBanner } from '../components/RoiBanner';
+
+interface ApiErrorPayload {
+  error?: { message?: string };
+}
+
+interface MisComerciosResponse {
+  ok: boolean;
+  data?: NegocioResponseDto[];
+}
 
 export function PlanesPage() {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const statusParam = searchParams.get('status');
 
   const { user } = useAuthStore();
-  const [planes, setPlanes] = useState<PlanCatalogoDTO[]>([]);
-  const [negocioId, setNegocioId] = useState<string>('f549aa39-a7ed-4e02-ac6d-ea3a50f62977');
-  const [loadingPlan, setLoadingPlan] = useState<string | null>(null);
+  const [negocios, setNegocios] = useState<NegocioResponseDto[]>([]);
+  const [negocioSeleccionadoId, setNegocioSeleccionadoId] = useState<string>('');
+  const [loadingPlan, setLoadingPlan] = useState<CodigoPlan | null>(null);
+  const [promoActiva, setPromoActiva] = useState(false);
   const [mensajeExito, setMensajeExito] = useState<string | null>(null);
   const [mensajeError, setMensajeError] = useState<string | null>(null);
-  const [preferenciaGenerada, setPreferenciaGenerada] = useState<PreferenciaMpResponseDTO | null>(null);
-  const [simulando, setSimulando] = useState(false);
+  const [sinNegocioError, setSinNegocioError] = useState(false);
 
   useEffect(() => {
-    // 1. Cargar planes públicos
-    apiClient
-      .get<{ data: PlanCatalogoDTO[] }>('/membresias/planes')
-      .then((res) => {
-        if (res.data?.data) {
-          setPlanes(res.data.data);
-        }
-      })
-      .catch((err) => {
-        console.error('Error cargando planes:', err);
-      });
-
-    // 2. Revisar si viene de retorno de Mercado Pago
     if (statusParam === 'success') {
       setMensajeExito('¡Pago completado con éxito! Tu plan se encuentra activo.');
+      setMensajeError(null);
     } else if (statusParam === 'failure') {
       setMensajeError('El pago fue cancelado o rechazado por Mercado Pago.');
+      setMensajeExito(null);
     } else if (statusParam === 'pending') {
       setMensajeExito('Tu pago está pendiente de acreditación en Mercado Pago.');
+      setMensajeError(null);
     }
   }, [statusParam]);
 
-  const handlePagarConMercadoPago = async (planCodigo: 'plata' | 'oro') => {
+  useEffect(() => {
     if (!user) {
-      setMensajeError('No se encontró una sesión activa. Por favor iniciá sesión en /login primero.');
+      setNegocios([]);
+      setNegocioSeleccionadoId('');
       return;
     }
 
-    if (!negocioId.trim()) {
-      setMensajeError('Por favor ingresá un ID de negocio válido para asociar el plan');
+    const controller = new AbortController();
+
+    fetch('/api/negocios/mis-comercios', {
+      credentials: 'same-origin',
+      signal: controller.signal,
+    })
+      .then((res) => (res.ok ? (res.json() as Promise<MisComerciosResponse>) : null))
+      .then((payload) => {
+        if (!payload?.ok || !Array.isArray(payload.data)) return;
+        setNegocios(payload.data);
+        if (payload.data.length > 0) {
+          setNegocioSeleccionadoId((prev) =>
+            payload.data!.some((n) => n.id === prev) ? prev : payload.data![0].id,
+          );
+        }
+      })
+      .catch((err: unknown) => {
+        if (err instanceof DOMException && err.name === 'AbortError') return;
+        setNegocios([]);
+      });
+
+    return () => {
+      controller.abort();
+    };
+  }, [user]);
+
+  const negocioActivo =
+    negocios.find((n) => n.id === negocioSeleccionadoId) ?? negocios[0] ?? null;
+
+  const planActualDelUsuario: CodigoPlan | null = user
+    ? (negocioActivo?.planActual ?? null)
+    : null;
+
+  const handleAprovecharPromo = () => {
+    setPromoActiva(true);
+    const target = document.getElementById('plan-oro');
+    if (target) {
+      target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  };
+
+  const handlePagarConMercadoPago = async (planCodigo: 'plata' | 'oro') => {
+    setMensajeError(null);
+    setMensajeExito(null);
+    setSinNegocioError(false);
+
+    if (!user) {
+      router.push(`${ROUTES.login}?returnUrl=${encodeURIComponent(ROUTES.planes)}`);
+      return;
+    }
+
+    if (!negocioActivo) {
+      setSinNegocioError(true);
+      setMensajeError('Necesitás registrar tu negocio antes de suscribirte a un plan pago.');
       return;
     }
 
     setLoadingPlan(planCodigo);
-    setMensajeError(null);
-    setMensajeExito(null);
 
     try {
       const response = await apiClient.post<{ data: PreferenciaMpResponseDTO }>(
         '/membresias/pagos/mercadopago/checkout',
         {
-          negocioId: negocioId.trim(),
+          negocioId: negocioActivo.id,
           planCodigo,
           periodoMeses: 1,
         },
       );
 
       const data = response.data.data;
-      setPreferenciaGenerada(data);
+      const urlPago = data.initPoint?.startsWith('https://')
+        ? data.initPoint
+        : data.sandboxInitPoint?.startsWith('https://')
+          ? data.sandboxInitPoint
+          : '';
 
-      // Si tiene URL de pasarela real de Mercado Pago (sandbox o producción)
-      const urlPago = data.sandboxInitPoint || data.initPoint;
-
-      if (urlPago.startsWith('https://')) {
-        // Abrir pasarela de Mercado Pago en una pestaña nueva
-        window.open(urlPago, '_blank', 'noopener,noreferrer');
-        setMensajeExito(
-          'Se abrió la pasarela de Mercado Pago en una nueva pestaña. Cuando termines de pagar, podés simular la aprobación con el botón debajo para activar la membresía al instante.',
-        );
-      } else {
-        setMensajeExito(
-          `Preferencia generada en Sandbox. Pago ID: ${data.pagoId}. Podés simular la aprobación con el botón debajo.`,
-        );
+      if (urlPago) {
+        window.location.assign(urlPago);
+        return;
       }
-    } catch (err: any) {
-      const msg = err.response?.data?.error?.message || 'Error al iniciar checkout con Mercado Pago';
-      setMensajeError(msg);
+
+      setMensajeError(
+        'No se pudo obtener el enlace de pago de Mercado Pago. Intentá nuevamente en unos minutos.',
+      );
+    } catch (err: unknown) {
+      const msg = isAxiosError<ApiErrorPayload>(err)
+        ? err.response?.data?.error?.message
+        : undefined;
+      setMensajeError(msg ?? 'Error al iniciar el checkout con Mercado Pago.');
     } finally {
       setLoadingPlan(null);
     }
   };
 
-  const handleSimularAprobacion = async () => {
-    if (!preferenciaGenerada?.pagoId) return;
-
-    setSimulando(true);
-    try {
-      await apiClient.post('/membresias/pagos/sandbox/simular', {
-        pagoId: preferenciaGenerada.pagoId,
-        estado: 'approved',
-      });
-
-      setMensajeExito(
-        '¡Pago simulado y APROBADO con éxito! La membresía fue activada y los entitlements sincronizados en la base de datos.',
-      );
-      setPreferenciaGenerada(null);
-    } catch (err: any) {
-      setMensajeError(err.response?.data?.error?.message || 'Error al simular pago');
-    } finally {
-      setSimulando(false);
+  const handleSeleccionarPlan = (codigo: CodigoPlan) => {
+    if (codigo === 'gratis') {
+      if (!user) {
+        router.push(ROUTES.registro);
+        return;
+      }
+      if (!negocioActivo) {
+        router.push(ROUTES.negocioNuevo);
+      }
+      return;
     }
+
+    void handlePagarConMercadoPago(codigo);
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 py-12 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-5xl mx-auto">
-        {/* Cabecera */}
-        <div className="text-center mb-10">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-100 text-blue-800 text-xs font-semibold uppercase tracking-wider mb-3">
-            <Sparkles className="w-4 h-4 text-blue-600" />
-            Planes de Suscripción — Mi Alberdi
-          </div>
-          <h1 className="text-3xl font-extrabold text-slate-900 sm:text-4xl">
-            Impulsá tu comercio u oficio en Alberdi
-          </h1>
-          <p className="mt-3 max-w-2xl mx-auto text-base text-slate-600">
-            Precios justos y transparentes pensados para apoyar al comercio y prestador local.
-          </p>
+    <main className="bg-white">
+      <div className="mx-auto max-w-7xl space-y-10 px-4 py-10 sm:px-8 sm:py-14 lg:px-12">
+        <Breadcrumb items={[{ label: 'Inicio', href: ROUTES.home }, { label: 'Planes y precios' }]} />
 
-          {/* Estado de Sesión */}
-          <div className="mt-4 flex justify-center">
-            {user ? (
-              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs">
-                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                <span>
-                  Sesión activa: <strong>{user.nombre}</strong> ({user.email}) — Rol: <strong>{user.rol}</strong>
-                </span>
+        <PlanesHero />
+
+        <PromoLanzamientoBanner onAprovecharPromo={handleAprovecharPromo} />
+
+        {(mensajeExito || mensajeError) && (
+          <div className="space-y-3" role="status" aria-live="polite">
+            {mensajeExito && (
+              <div className="flex items-start gap-3 rounded-card border border-success/30 bg-emerald-50 p-4 text-emerald-900">
+                <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-success" aria-hidden="true" />
+                <p className="text-sm font-medium">{mensajeExito}</p>
               </div>
-            ) : (
-              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-xs">
-                <span>⚠️ No estás logueado.</span>
-                <a href="/login" className="font-bold underline hover:text-amber-950">
-                  Iniciar sesión aquí
-                </a>
+            )}
+            {mensajeError && (
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-rose-200 bg-rose-50 p-4 text-rose-900">
+                <div className="flex items-start gap-3">
+                  <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-rose-600" aria-hidden="true" />
+                  <p className="text-sm font-medium">{mensajeError}</p>
+                </div>
+                {sinNegocioError && (
+                  <Link
+                    href={ROUTES.negocioNuevo}
+                    className="text-sm font-semibold text-primary underline underline-offset-4 hover:text-primary-dark"
+                  >
+                    Sumar mi negocio
+                  </Link>
+                )}
               </div>
             )}
           </div>
-        </div>
+        )}
 
-
-        {/* Input de Negocio para Pruebas */}
-        <div className="bg-white p-4 rounded-xl shadow-sm border border-slate-200 mb-8 max-w-xl mx-auto">
-          <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
-            ID de Negocio a suscriptor (UUID de prueba)
-          </label>
-          <div className="flex gap-2">
-            <input
-              type="text"
-              value={negocioId}
-              onChange={(e) => setNegocioId(e.target.value)}
-              placeholder="Ej: f549aa39-a7ed-4e02-ac6d-ea3a50f62977"
-              className="flex-1 px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono"
-            />
-          </div>
-          <p className="text-xs text-slate-500 mt-1">
-            Por defecto cargado con <strong>Sandwichería Ema</strong> (perfil de prueba).
-          </p>
-        </div>
-
-        {/* Notificaciones de Éxito / Error */}
-        {mensajeExito && (
-          <div className="mb-6 p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 flex items-start gap-3">
-            <ShieldCheck className="w-5 h-5 text-emerald-600 flex-shrink-0 mt-0.5" />
-            <div>
-              <p className="font-semibold text-sm">{mensajeExito}</p>
-            </div>
+        {user && negocios.length > 1 && (
+          <div className="flex flex-col items-start justify-between gap-2 rounded-card border border-hairline bg-surface-faint px-4 py-3 sm:flex-row sm:items-center">
+            <label htmlFor="negocio-plan-select" className="text-sm font-medium text-ink-soft">
+              Elegí el negocio para gestionar su plan:
+            </label>
+            <select
+              id="negocio-plan-select"
+              value={negocioActivo?.id ?? ''}
+              onChange={(e) => setNegocioSeleccionadoId(e.target.value)}
+              className="w-full rounded-input border border-outline bg-white px-3 py-2 text-sm text-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 sm:w-auto sm:min-w-[260px]"
+            >
+              {negocios.map((n) => (
+                <option key={n.id} value={n.id}>
+                  {n.nombre}
+                </option>
+              ))}
+            </select>
           </div>
         )}
 
-        {mensajeError && (
-          <div className="mb-6 p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 flex items-start gap-3">
-            <AlertCircle className="w-5 h-5 text-rose-600 flex-shrink-0 mt-0.5" />
-            <p className="font-semibold text-sm">{mensajeError}</p>
-          </div>
-        )}
+        <section
+          aria-label="Planes disponibles"
+          className="grid grid-cols-1 items-stretch gap-8 pt-2 lg:grid-cols-3 lg:gap-6"
+        >
+          {PLANES_CATALOGO_VISUAL.map((plan) => {
+            const esPlanActual =
+              planActualDelUsuario !== null
+                ? planActualDelUsuario === plan.codigo
+                : false;
 
-        {/* Modal / Card de Simulación Sandbox */}
-        {preferenciaGenerada && (
-          <div className="mb-8 p-6 rounded-2xl bg-amber-50 border-2 border-amber-300 shadow-md">
-            <div className="flex items-center gap-2 mb-2 text-amber-900 font-bold">
-              <Zap className="w-5 h-5 text-amber-600" />
-              <span>Modo Sandbox Mercado Pago — Pago Creado</span>
-            </div>
-            <p className="text-sm text-amber-800 mb-4">
-              Se generó la orden de pago <strong>{preferenciaGenerada.pagoId}</strong> por{' '}
-              <strong>${preferenciaGenerada.montoArs} ARS</strong> para el Plan{' '}
-              <strong>{preferenciaGenerada.planCodigo.toUpperCase()}</strong>.
-            </p>
-            <div className="flex flex-wrap gap-3">
-              <button
-                onClick={handleSimularAprobacion}
-                disabled={simulando}
-                className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-lg shadow-sm text-sm transition-colors flex items-center gap-2"
-              >
-                {simulando ? 'Simulando...' : '⚡ Simular Aprobación Instantánea (Webhook)'}
-              </button>
-              {preferenciaGenerada.sandboxInitPoint.startsWith('https://') && (
-                <a
-                  href={preferenciaGenerada.sandboxInitPoint}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="px-5 py-2.5 bg-[#009EE3] hover:bg-[#0081ba] text-white font-semibold rounded-lg shadow-sm text-sm transition-colors flex items-center gap-2"
-                >
-                  Abrir Checkout Mercado Pago <ArrowRight className="w-4 h-4" />
-                </a>
-              )}
-            </div>
-          </div>
-        )}
+            const ctaLabelOverride =
+              plan.codigo === 'gratis' && user && !negocioActivo
+                ? 'Sumar mi negocio gratis'
+                : undefined;
 
-        {/* Grilla de Planes */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-          {/* 1. Plan Gratis */}
-          <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 flex flex-col justify-between">
-            <div>
-              <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-                Para empezar
-              </span>
-              <h3 className="text-xl font-bold text-slate-900 mt-1">Vecino Gratis</h3>
-              <p className="text-sm text-slate-600 mt-2">
-                Ideal para trabajadores de un oficio o emprendimientos desde el hogar.
-              </p>
-              <div className="mt-6 flex items-baseline">
-                <span className="text-4xl font-extrabold text-slate-900">$0</span>
-                <span className="text-slate-500 ml-1 text-sm font-medium">/mes</span>
-              </div>
+            return (
+              <PlanCard
+                key={plan.codigo}
+                plan={plan}
+                esPlanActual={esPlanActual}
+                isLoading={loadingPlan === plan.codigo}
+                promoActiva={promoActiva && plan.codigo === 'oro'}
+                ctaLabelOverride={ctaLabelOverride}
+                onSelect={() => handleSeleccionarPlan(plan.codigo)}
+              />
+            );
+          })}
+        </section>
 
-              <ul className="mt-6 space-y-3 text-sm text-slate-700">
-                <li className="flex items-center gap-2">
-                  <Check className="w-4 h-4 text-emerald-600" />
-                  <span>Hasta 2 publicaciones activas</span>
-                </li>
-                <li className="flex items-center gap-2">
-                  <Check className="w-4 h-4 text-emerald-600" />
-                  <span>1 sucursal en el mapa de Alberdi</span>
-                </li>
-                <li className="flex items-center gap-2">
-                  <Check className="w-4 h-4 text-emerald-600" />
-                  <span>Botón directo a WhatsApp</span>
-                </li>
-                <li className="flex items-center gap-2">
-                  <Check className="w-4 h-4 text-emerald-600" />
-                  <span>Código QR para vidriera</span>
-                </li>
-              </ul>
-            </div>
-
-            <div className="mt-8 pt-4 border-t border-slate-100">
-              <span className="block text-center text-xs font-semibold text-slate-400 py-2">
-                Plan Activo por Defecto
-              </span>
-            </div>
-          </div>
-
-          {/* 2. Plan Plata */}
-          <div className="bg-white rounded-2xl shadow-sm border-2 border-slate-300 p-6 flex flex-col justify-between relative">
-            <div>
-              <span className="text-xs font-bold text-slate-600 uppercase tracking-wider">
-                Recomendado Comercios
-              </span>
-              <h3 className="text-xl font-bold text-slate-900 mt-1">Comercio Plata</h3>
-              <p className="text-sm text-slate-600 mt-2">
-                Visibilidad ampliada con Estrella de Vidriera y múltiples sucursales.
-              </p>
-              <div className="mt-6 flex items-baseline">
-                <span className="text-4xl font-extrabold text-slate-900">$1.500</span>
-                <span className="text-slate-500 ml-1 text-sm font-medium">ARS /mes</span>
-              </div>
-
-              <ul className="mt-6 space-y-3 text-sm text-slate-700">
-                <li className="flex items-center gap-2 font-medium text-slate-900">
-                  <Sparkles className="w-4 h-4 text-amber-500" />
-                  <span>1 Cupo de Destacado (Estrella de Vidriera)</span>
-                </li>
-                <li className="flex items-center gap-2">
-                  <Check className="w-4 h-4 text-emerald-600" />
-                  <span>Hasta 10 publicaciones activas</span>
-                </li>
-                <li className="flex items-center gap-2">
-                  <Check className="w-4 h-4 text-emerald-600" />
-                  <span>Hasta 3 sucursales en el mapa</span>
-                </li>
-                <li className="flex items-center gap-2">
-                  <Check className="w-4 h-4 text-emerald-600" />
-                  <span>Sello de Perfil Verificado</span>
-                </li>
-                <li className="flex items-center gap-2">
-                  <Check className="w-4 h-4 text-emerald-600" />
-                  <span>Panel de estadísticas de visitas</span>
-                </li>
-              </ul>
-            </div>
-
-            <div className="mt-8 pt-4 border-t border-slate-100">
-              <button
-                onClick={() => handlePagarConMercadoPago('plata')}
-                disabled={loadingPlan === 'plata'}
-                className="w-full py-3 px-4 bg-[#009EE3] hover:bg-[#0081ba] text-white font-bold rounded-xl shadow-sm transition-all flex items-center justify-center gap-2 text-sm disabled:opacity-60 cursor-pointer"
-              >
-                <CreditCard className="w-4 h-4" />
-                {loadingPlan === 'plata' ? 'Generando...' : 'Pagar con Mercado Pago'}
-              </button>
-            </div>
-          </div>
-
-          {/* 3. Plan Oro */}
-          <div className="bg-gradient-to-b from-amber-50/40 to-white rounded-2xl shadow-lg border-2 border-amber-400 p-6 flex flex-col justify-between relative overflow-hidden">
-            <div className="absolute top-0 right-0 bg-amber-400 text-amber-950 text-xs font-black px-3 py-1 rounded-bl-lg uppercase tracking-wider">
-              Máxima Visibilidad
-            </div>
-            <div>
-              <span className="text-xs font-bold text-amber-700 uppercase tracking-wider">
-                Impulso Total
-              </span>
-              <h3 className="text-xl font-bold text-slate-900 mt-1">Impulso Oro</h3>
-              <p className="text-sm text-slate-600 mt-2">
-                Todo desbloqueado para liderar en búsquedas y portada de Alberdi.
-              </p>
-              <div className="mt-6 flex items-baseline">
-                <span className="text-4xl font-extrabold text-slate-900">$2.500</span>
-                <span className="text-slate-500 ml-1 text-sm font-medium">ARS /mes</span>
-              </div>
-
-              <ul className="mt-6 space-y-3 text-sm text-slate-700">
-                <li className="flex items-center gap-2 font-bold text-slate-900">
-                  <Sparkles className="w-4 h-4 text-amber-500" />
-                  <span>3 Cupos de Destacados en Portada</span>
-                </li>
-                <li className="flex items-center gap-2 font-semibold text-slate-900">
-                  <Zap className="w-4 h-4 text-amber-500" />
-                  <span>Máxima prioridad en ranking de búsqueda</span>
-                </li>
-                <li className="flex items-center gap-2">
-                  <Check className="w-4 h-4 text-emerald-600" />
-                  <span>Publicaciones ilimitadas</span>
-                </li>
-                <li className="flex items-center gap-2">
-                  <Check className="w-4 h-4 text-emerald-600" />
-                  <span>Hasta 10 sucursales activas</span>
-                </li>
-                <li className="flex items-center gap-2">
-                  <Check className="w-4 h-4 text-emerald-600" />
-                  <span>Banner destacado en portada</span>
-                </li>
-                <li className="flex items-center gap-2">
-                  <Check className="w-4 h-4 text-emerald-600" />
-                  <span>Historias / Reels diarios</span>
-                </li>
-              </ul>
-            </div>
-
-            <div className="mt-8 pt-4 border-t border-slate-100">
-              <button
-                onClick={() => handlePagarConMercadoPago('oro')}
-                disabled={loadingPlan === 'oro'}
-                className="w-full py-3 px-4 bg-gradient-to-r from-[#009EE3] to-[#007cb3] hover:from-[#008dc9] hover:to-[#006e9f] text-white font-bold rounded-xl shadow-md transition-all flex items-center justify-center gap-2 text-sm disabled:opacity-60 cursor-pointer"
-              >
-                <CreditCard className="w-4 h-4" />
-                {loadingPlan === 'oro' ? 'Generando...' : 'Pagar con Mercado Pago'}
-              </button>
-            </div>
-          </div>
-        </div>
+        <RoiBanner />
       </div>
-    </div>
+    </main>
   );
 }
-
