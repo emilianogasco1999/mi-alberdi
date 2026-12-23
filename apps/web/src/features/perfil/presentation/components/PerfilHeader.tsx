@@ -39,7 +39,7 @@ export function PerfilHeader({ perfil }: PerfilHeaderProps) {
 
   return (
     <section className="flex flex-col gap-4 rounded-panel border border-hairline bg-white p-6 sm:flex-row sm:items-center sm:gap-5">
-      <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-primary text-lg font-bold text-white">
+      <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-primary font-display text-[22px] font-bold text-white">
         {initials}
       </div>
 
@@ -48,11 +48,11 @@ export function PerfilHeader({ perfil }: PerfilHeaderProps) {
           <h1 className="font-display text-2xl font-bold leading-tight text-ink sm:text-[28px]">
             Mi Perfil — {perfil.nombre}
           </h1>
-          <span className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-3 py-0.5 text-xs font-semibold text-primary">
+          <span className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-primary">
             {rolLabel}
           </span>
         </div>
-        <p className="truncate text-sm text-muted">
+        <p className="truncate text-xs text-muted">
           {perfil.email}
           {fechaAlta ? ` · Miembro desde ${fechaAlta}` : ''}
         </p>

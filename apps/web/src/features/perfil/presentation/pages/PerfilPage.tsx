@@ -27,11 +27,51 @@ export function PerfilPage() {
 
   if (!hydrated || !user || isPending) {
     return (
-      <section className="min-h-[calc(100vh-14rem)] bg-surface-faint px-4 py-10 sm:px-6">
-        <div className="mx-auto max-w-4xl space-y-6">
+      <section className="min-h-[calc(100vh-14rem)] bg-surface-faint px-4 py-8 sm:px-6 sm:py-12 lg:px-12">
+        <div className="mx-auto max-w-[1040px] space-y-6">
           <div className="h-4 w-28 animate-pulse rounded bg-hairline" />
-          <div className="h-28 animate-pulse rounded-panel border border-hairline bg-white" />
-          <div className="h-96 max-w-xl animate-pulse rounded-panel border border-hairline bg-white" />
+
+          <div className="flex items-center gap-5 rounded-panel border border-hairline bg-white p-6">
+            <div className="h-16 w-16 shrink-0 animate-pulse rounded-full bg-hairline" />
+            <div className="w-full max-w-sm space-y-2.5">
+              <div className="h-6 w-3/4 animate-pulse rounded bg-hairline" />
+              <div className="h-4 w-1/2 animate-pulse rounded bg-hairline" />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+            <div className="space-y-4 rounded-panel border border-hairline bg-white px-6 py-7">
+              <div className="space-y-2">
+                <div className="h-6 w-40 animate-pulse rounded bg-hairline" />
+                <div className="h-3.5 w-64 animate-pulse rounded bg-hairline" />
+              </div>
+              <div className="space-y-4 pt-2">
+                {Array.from({ length: 4 }).map((_, i) => (
+                  <div key={i} className="space-y-1.5">
+                    <div className="h-3 w-28 animate-pulse rounded bg-hairline" />
+                    <div className="h-11 animate-pulse rounded-input bg-surface-soft" />
+                  </div>
+                ))}
+              </div>
+              <div className="h-11 animate-pulse rounded-full bg-hairline" />
+            </div>
+
+            <div className="space-y-4 rounded-panel border border-hairline bg-white px-6 py-7">
+              <div className="space-y-2">
+                <div className="h-6 w-44 animate-pulse rounded bg-hairline" />
+                <div className="h-3.5 w-64 animate-pulse rounded bg-hairline" />
+              </div>
+              <div className="space-y-4 pt-2">
+                {Array.from({ length: 3 }).map((_, i) => (
+                  <div key={i} className="space-y-1.5">
+                    <div className="h-3 w-32 animate-pulse rounded bg-hairline" />
+                    <div className="h-11 animate-pulse rounded-input bg-surface-soft" />
+                  </div>
+                ))}
+              </div>
+              <div className="h-11 animate-pulse rounded-full bg-hairline" />
+            </div>
+          </div>
         </div>
       </section>
     );
@@ -57,12 +97,14 @@ export function PerfilPage() {
   }
 
   return (
-    <section className="min-h-[calc(100vh-14rem)] bg-surface-faint px-4 py-8 sm:px-6 sm:py-10">
-      <div className="mx-auto max-w-4xl space-y-6">
+    <section className="min-h-[calc(100vh-14rem)] bg-surface-faint px-4 py-8 sm:px-6 sm:py-12 lg:px-12">
+      <div className="mx-auto max-w-[1040px] space-y-6">
         <Breadcrumb items={[{ label: 'Inicio', href: '/' }, { label: 'Mi Perfil' }]} />
         <PerfilHeader perfil={perfil} />
-        <PerfilForm perfil={perfil} />
-        <CambiarContrasenaForm />
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+          <PerfilForm perfil={perfil} />
+          <CambiarContrasenaForm />
+        </div>
       </div>
     </section>
   );

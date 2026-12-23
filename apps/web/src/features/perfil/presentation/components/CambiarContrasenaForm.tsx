@@ -1,7 +1,7 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { AlertCircle, CheckCircle2, KeyRound, Loader2, ShieldCheck } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Loader2, ShieldCheck } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { authClient } from '@/lib/auth-client';
@@ -72,13 +72,23 @@ export function CambiarContrasenaForm() {
     return (
       <section
         aria-labelledby="cambiar-contrasena-titulo"
-        className="max-w-xl rounded-panel border border-hairline bg-white p-6"
+        className="flex h-full flex-col rounded-panel border border-hairline bg-white px-6 py-7"
       >
         <div className="mb-4 space-y-2">
-          <div className="h-5 w-40 animate-pulse rounded bg-hairline" />
-          <div className="h-3.5 w-72 animate-pulse rounded bg-hairline" />
+          <div className="h-6 w-44 animate-pulse rounded bg-hairline" />
+          <div className="h-3.5 w-64 animate-pulse rounded bg-hairline" />
         </div>
-        <div className="h-24 animate-pulse rounded-input bg-surface-faint" />
+        <div className="space-y-4 pt-2">
+          {Array.from({ length: 3 }).map((_, i) => (
+            <div key={i} className="space-y-1.5">
+              <div className="h-3 w-32 animate-pulse rounded bg-hairline" />
+              <div className="h-11 animate-pulse rounded-input bg-surface-soft" />
+            </div>
+          ))}
+        </div>
+        <div className="mt-auto pt-4">
+          <div className="h-11 animate-pulse rounded-full bg-hairline" />
+        </div>
       </section>
     );
   }
@@ -87,17 +97,20 @@ export function CambiarContrasenaForm() {
     return (
       <section
         aria-labelledby="cambiar-contrasena-titulo"
-        className="max-w-xl rounded-panel border border-hairline bg-white p-6"
+        className="flex h-full flex-col rounded-panel border border-hairline bg-white px-6 py-7"
       >
-        <div className="mb-4">
+        <div className="mb-4 space-y-1.5">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-primary">
             <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
             Seguridad de la cuenta
           </span>
-          <h2 id="cambiar-contrasena-titulo" className="mt-2 font-display text-lg font-bold text-ink">
-            Contraseña de acceso
+          <h2
+            id="cambiar-contrasena-titulo"
+            className="font-display text-2xl font-bold leading-tight text-ink"
+          >
+            Seguridad y contraseña
           </h2>
-          <p className="mt-1 text-xs text-muted">
+          <p className="text-[11px] leading-snug text-muted">
             Tu acceso está gestionado mediante tu cuenta de Google.
           </p>
         </div>
@@ -119,14 +132,17 @@ export function CambiarContrasenaForm() {
   return (
     <section
       aria-labelledby="cambiar-contrasena-titulo"
-      className="max-w-xl rounded-panel border border-hairline bg-white p-6"
+      className="flex h-full flex-col rounded-panel border border-hairline bg-white px-6 py-7"
     >
-      <div className="mb-5">
-        <h2 id="cambiar-contrasena-titulo" className="font-display text-lg font-bold text-ink">
-          Cambiar contraseña
+      <div className="mb-4 space-y-1">
+        <h2
+          id="cambiar-contrasena-titulo"
+          className="font-display text-2xl font-bold leading-tight text-ink"
+        >
+          Seguridad y contraseña
         </h2>
-        <p className="mt-1 text-xs text-muted">
-          Ingresá tu contraseña actual para elegir una nueva. Te enviaremos un aviso por correo.
+        <p className="text-[11px] leading-snug text-muted">
+          Te enviaremos un correo de aviso cada vez que actualices tu contraseña.
         </p>
       </div>
 
@@ -135,7 +151,7 @@ export function CambiarContrasenaForm() {
         onChange={() => {
           if (isSuccess || isError) resetMutation();
         }}
-        className="space-y-5"
+        className="flex flex-1 flex-col gap-4"
         noValidate
       >
         <FieldGroup>
@@ -151,7 +167,8 @@ export function CambiarContrasenaForm() {
           <PasswordField
             label="Nueva contraseña"
             autoComplete="new-password"
-            placeholder="Mínimo 8 caracteres, letras y números"
+            placeholder="••••••••"
+            hint="Mínimo 8 caracteres, al menos 1 letra y 1 número."
             disabled={isPending}
             error={errors.newPassword?.message}
             {...register('newPassword')}
@@ -160,60 +177,68 @@ export function CambiarContrasenaForm() {
           <PasswordField
             label="Confirmar nueva contraseña"
             autoComplete="new-password"
-            placeholder="Repetí tu nueva contraseña"
+            placeholder="••••••••"
             disabled={isPending}
             error={errors.confirmPassword?.message}
             {...register('confirmPassword')}
           />
 
-          <label className="flex cursor-pointer items-center gap-2.5 text-sm text-ink-soft">
+          <label className="flex cursor-pointer items-center gap-2.5 text-xs font-medium text-ink-soft">
             <input
               type="checkbox"
               disabled={isPending}
               className="h-4 w-4 rounded border-hairline accent-primary"
               {...register('revokeOtherSessions')}
             />
-            <span>Cerrar sesión en otros dispositivos</span>
+            <span>Cerrar sesión en los demás dispositivos</span>
           </label>
         </FieldGroup>
 
-        {isSuccess && (
-          <div
-            role="status"
-            className="flex items-center gap-2 rounded-input border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-primary-dark"
-          >
-            <CheckCircle2 className="h-4 w-4 shrink-0 text-success" aria-hidden="true" />
-            <span>Contraseña actualizada correctamente.</span>
-          </div>
-        )}
-
-        {isError && (
-          <div
-            role="alert"
-            className="flex items-center gap-2 rounded-input border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
-          >
-            <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>
-              {error instanceof Error
-                ? error.message
-                : 'No pudimos actualizar tu contraseña. Intentá nuevamente.'}
-            </span>
-          </div>
-        )}
-
-        <Button type="submit" disabled={isPending}>
-          {isPending ? (
-            <>
-              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-              Actualizando...
-            </>
-          ) : (
-            <>
-              <KeyRound className="h-4 w-4" aria-hidden="true" />
-              Actualizar contraseña
-            </>
+        <div className="mt-auto space-y-4 pt-2">
+          {isSuccess && (
+            <div
+              role="status"
+              className="flex items-center gap-2 rounded-input border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-medium text-primary-dark"
+            >
+              <CheckCircle2 className="h-4 w-4 shrink-0 text-success" aria-hidden="true" />
+              <span>Contraseña actualizada correctamente.</span>
+            </div>
           )}
-        </Button>
+
+          {isError && (
+            <div
+              role="alert"
+              className="flex items-center gap-2 rounded-input border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800"
+            >
+              <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>
+                {error instanceof Error
+                  ? error.message
+                  : 'No pudimos actualizar tu contraseña. Intentá nuevamente.'}
+              </span>
+            </div>
+          )}
+
+          <Button type="submit" disabled={isPending} className="w-full">
+            {isPending ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                Actualizando...
+              </>
+            ) : (
+              'Actualizar contraseña'
+            )}
+          </Button>
+
+          <a
+            href="https://wa.me/5493865000000"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="block text-center text-xs font-medium text-primary hover:underline"
+          >
+            ¿Problemas con tu contraseña? Contactar soporte por WhatsApp
+          </a>
+        </div>
       </form>
     </section>
   );
