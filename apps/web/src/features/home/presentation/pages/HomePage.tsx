@@ -10,6 +10,7 @@ import { EmergenciasBarriales } from '../components/emergencias-barriales';
 import { FarmaciaTurnoBanner } from '../components/farmacia-turno-banner';
 // Oculto temporalmente hasta contar con datos reales de negocios destacados.
 // import { NegociosDestacados } from '../components/negocios-destacados';
+import { SobreMiAlberdiSection } from '../components/sobre-mi-alberdi-section';
 import { TestimoniosSection } from '../components/testimonios-section';
 
 export function HomePage() {
@@ -89,6 +90,8 @@ export function HomePage() {
       <ContactoSection />
 
       <TestimoniosSection />
+
+      <SobreMiAlberdiSection />
 
       <CtaFinalBanner />
     </main>
