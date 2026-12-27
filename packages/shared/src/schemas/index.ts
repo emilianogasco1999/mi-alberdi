@@ -9,3 +9,4 @@ export * from './membresia.schema.js';
 export * from './analitica.schema.js';
 export * from './opinion.schema.js';
 export * from './moderacion.schema.js';
+export * from './farmacia-turno.schema.js';

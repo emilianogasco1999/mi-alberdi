@@ -764,3 +764,30 @@ model ConfiguracionSistema {
 
   @@map("configuracion_sistema")
 }
+
+// =============================================================================
+// 7. SERVICIOS COMUNITARIOS: FARMACIAS DE TURNO (COFATUC)
+// =============================================================================
+
+enum FuenteTurnoFarmacia {
+  cofatuc
+  manual
+
+  @@map("fuente_turno_farmacia")
+}
+
+model FarmaciaTurno {
+  id             String              @id @default(uuid()) @db.Uuid
+  fecha          DateTime            @db.Date
+  nombre         String              @db.VarChar(180)
+  domicilio      String?             @db.VarChar(255)
+  telefono       String?             @db.VarChar(60)
+  tituloFecha    String?             @map("titulo_fecha") @db.VarChar(160)
+  avisoHorario   String?             @map("aviso_horario")
+  fuente         FuenteTurnoFarmacia @default(cofatuc)
+  sincronizadoEn DateTime            @default(now()) @map("sincronizado_en") @db.Timestamptz(6)
+
+  @@unique([fecha, nombre])
+  @@index([fecha])
+  @@map("farmacias_turno")
+}
