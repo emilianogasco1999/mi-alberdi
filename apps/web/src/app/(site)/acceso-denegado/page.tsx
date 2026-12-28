@@ -1,52 +1,14 @@
-import { headers } from 'next/headers';
 import type { Metadata } from 'next';
-import type { RolUsuario } from '@mi-alberdi/shared';
 import { ERROR_SUPPORT_EMAIL } from '@/components/errors/error-catalog';
 import { ErrorPageTemplate } from '@/components/errors/ErrorPageTemplate';
-import { API_ORIGIN } from '@/core/config/api-origin';
 import { ROUTES } from '@/core/config/routes';
+import { canAccessRoute } from '@/features/auth/domain/services/route-access';
+import { getCurrentSessionSummary } from '@/features/auth/infrastructure/services/server-session.service';
 
 export const metadata: Metadata = {
   title: 'Acceso denegado | Mi Alberdi',
   robots: { index: false, follow: false },
 };
-
-const SESSION_TIMEOUT_MS = 3000;
-
-interface SessionPayload {
-  user?: {
-    email?: string | null;
-    role?: string | null;
-  } | null;
-}
-
-async function getCurrentSessionSummary(): Promise<{ email: string; rol: RolUsuario } | null> {
-  try {
-    const headerList = await headers();
-    const cookie = headerList.get('cookie') ?? '';
-    if (!cookie.includes('session_token')) return null;
-
-    const response = await fetch(`${API_ORIGIN}/api/auth/get-session`, {
-      headers: { cookie },
-      cache: 'no-store',
-      signal: AbortSignal.timeout(SESSION_TIMEOUT_MS),
-    });
-    if (!response.ok) return null;
-
-    const data = (await response.json()) as SessionPayload | null;
-    if (!data?.user?.email) return null;
-
-    const rawRole = data.user.role;
-    const rol: RolUsuario =
-      rawRole === 'admin' || rawRole === 'comerciante' || rawRole === 'moderador'
-        ? rawRole
-        : 'vecino';
-
-    return { email: data.user.email, rol };
-  } catch {
-    return null;
-  }
-}
 
 export default async function AccesoDenegadoPage() {
   const session = await getCurrentSessionSummary();
@@ -58,9 +20,7 @@ export default async function AccesoDenegadoPage() {
       }
     : undefined;
 
-  const canGoToDashboard =
-    session &&
-    (session.rol === 'admin' || session.rol === 'comerciante' || session.rol === 'moderador');
+  const canGoToDashboard = session !== null && canAccessRoute(ROUTES.dashboard, session.rol);
 
   return (
     <ErrorPageTemplate
