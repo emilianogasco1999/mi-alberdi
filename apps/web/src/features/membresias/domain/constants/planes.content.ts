@@ -85,6 +85,26 @@ export const PLANES_CATALOGO_VISUAL: readonly PlanVisualConfig[] = [
   },
 ] as const;
 
+export interface PaymentStatusFeedback {
+  tipo: 'exito' | 'error';
+  mensaje: string;
+}
+
+export const PAYMENT_STATUS_MESSAGES: Readonly<Record<string, PaymentStatusFeedback>> = {
+  success: {
+    tipo: 'exito',
+    mensaje: '¡Pago completado con éxito! Tu plan se encuentra activo.',
+  },
+  failure: {
+    tipo: 'error',
+    mensaje: 'El pago fue cancelado o rechazado por Mercado Pago.',
+  },
+  pending: {
+    tipo: 'exito',
+    mensaje: 'Tu pago está pendiente de acreditación en Mercado Pago.',
+  },
+};
+
 export function formatPrecioArs(monto: number): string {
   return `$${monto.toLocaleString('es-AR')}`;
 }
