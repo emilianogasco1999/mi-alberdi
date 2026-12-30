@@ -118,11 +118,6 @@ Enum estado_pago {
   reembolsado
 }
 
-Enum fuente_turno_farmacia {
-  cofatuc [note: 'Registro sincronizado automáticamente desde COFATUC']
-  manual  [note: 'Corrección o carga manual protegida contra sobrescritura del scraper']
-}
-
 Enum tipo_evento_analitica {
   vista_negocio
   vista_publicacion
@@ -643,21 +638,13 @@ Table configuracion_sistema [owner: 'system'] {
 // 7. SERVICIOS COMUNITARIOS: FARMACIAS DE TURNO (COFATUC - HU-20)
 // =============================================================================
 
-Table farmacias_turno [owner: 'system', note: 'Turnos de farmacias únicamente para Juan Bautista Alberdi (cache-first desde COFATUC)'] {
-  id uuid [pk, default: `gen_random_uuid()`]
-  fecha date [not null]
-  nombre varchar(180) [not null]
-  domicilio varchar(255)
-  telefono varchar(60)
-  titulo_fecha varchar(160)
+Table farmacias_turno [owner: 'system', note: 'Copia de respaldo de los turnos de Juan Bautista Alberdi publicados por COFATUC'] {
+  fecha date [pk, note: 'Fecha del turno (rige de 08:00 a 08:00)']
+  titulo_fecha text
   aviso_horario text
-  fuente fuente_turno_farmacia [not null, default: 'cofatuc']
-  sincronizado_en timestamptz [not null, default: `now()`]
-
-  Indexes {
-    (fecha, nombre) [unique]
-    fecha
-  }
+  farmacias jsonb [not null, note: 'Lista {nombre, domicilio, telefono}']
+  actualizado_en timestamptz [note: 'Última respuesta correcta de COFATUC']
+  ultimo_intento_en timestamptz [not null]
 }
 
 // =============================================================================

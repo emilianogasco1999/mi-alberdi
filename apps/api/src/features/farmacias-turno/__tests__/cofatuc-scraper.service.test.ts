@@ -91,12 +91,20 @@ describe('parsearHtmlCofatuc', () => {
     assert.equal(resultado.farmacias[0].nombre, 'Del Pueblo');
   });
 
-  it('devuelve lista vacía si no existe la sección de Juan Bautista Alberdi o el HTML cambió', () => {
-    const resultado = parsearHtmlCofatuc('<html><body><div>Sin datos</div></body></html>', '2026-12-23');
+  it('devuelve lista vacía si el listado no tiene sección de Juan Bautista Alberdi', () => {
+    const resultado = parsearHtmlCofatuc(
+      '<html><body><p class="fdt-aviso">Aviso</p></body></html>',
+      '2026-12-23',
+    );
 
     assert.equal(resultado.fecha, '2026-12-23');
-    assert.equal(resultado.tituloFecha, null);
-    assert.equal(resultado.avisoHorario, null);
     assert.deepEqual(resultado.farmacias, []);
+  });
+
+  it('lanza error si el HTML no es el listado de turnos', () => {
+    assert.throws(
+      () => parsearHtmlCofatuc('<html><h1>Sitio en mantenimiento</h1></html>', '2026-12-23'),
+      /formato esperado/,
+    );
   });
 });
