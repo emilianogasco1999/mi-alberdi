@@ -115,6 +115,27 @@ describe('ObtenerFarmaciasTurnoUseCase', () => {
     assert.deepEqual(nombres(await useCase.execute(HOY)), ['Nueva']);
   });
 
+  it('copia de más de 24 horas: espera la consulta y devuelve la nueva', async () => {
+    const { repo, useCase } = crear(async () => resultado('Nueva'));
+    repo.rows.set(HOY, copia(25 * HORA, 'Vieja'));
+
+    assert.deepEqual(nombres(await useCase.execute(HOY)), ['Nueva']);
+  });
+
+  it('copia de más de 24 horas y COFATUC caído: devuelve la copia', async () => {
+    const { repo, useCase } = crear(fallar);
+    repo.rows.set(HOY, copia(25 * HORA, 'Vieja'));
+
+    assert.deepEqual(nombres(await useCase.execute(HOY)), ['Vieja']);
+  });
+
+  it('copia vacía vencida: espera la consulta antes de decir que no hay turnos', async () => {
+    const { repo, useCase } = crear(async () => resultado('Publicada'));
+    repo.rows.set(HOY, copia(HORA));
+
+    assert.deepEqual(nombres(await useCase.execute(HOY)), ['Publicada']);
+  });
+
   it('falla o lista vacía: conserva la copia y no reintenta antes de 5 minutos', async () => {
     for (const consultar of [fallar, async () => resultado()]) {
       const { repo, estado, useCase } = crear(consultar);

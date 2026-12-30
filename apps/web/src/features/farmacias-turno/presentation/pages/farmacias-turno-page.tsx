@@ -8,19 +8,25 @@ import {
   formatearActualizadoEn,
   formatearFechaLargaEs,
   generarOpcionesFechasTurno,
+  resolverEstadoVista,
 } from '../../domain/utils/fechas-turno.util';
 import { FarmaciaTurnoCard } from '../components/farmacia-turno-card';
 import { useFarmaciasTurno } from '../hooks/use-farmacias-turno';
+import { useFechaTurnoActual } from '../hooks/use-fecha-turno';
 
 export function FarmaciasTurnoPage() {
-  const opcionesFechas = useMemo(() => generarOpcionesFechasTurno(7), []);
-  const [fechaSeleccionada, setFechaSeleccionada] = useState<string>(
-    opcionesFechas[0]?.fecha ?? '',
+  const turnoActual = useFechaTurnoActual();
+  const opcionesFechas = useMemo(
+    () => (turnoActual ? generarOpcionesFechasTurno(7, turnoActual) : []),
+    [turnoActual],
   );
+  const [fechaElegida, setFechaElegida] = useState<string | null>(null);
+  // Si cambia el turno y la fecha elegida ya pasó, se vuelve al vigente.
+  const fechaSeleccionada =
+    opcionesFechas.find((o) => o.fecha === fechaElegida)?.fecha ?? opcionesFechas[0]?.fecha;
 
-  const { data, isPending, isFetching, isError, refetch } = useFarmaciasTurno(
-    fechaSeleccionada || undefined,
-  );
+  const { data, isPending, isFetching, isError, refetch } = useFarmaciasTurno(fechaSeleccionada);
+  const estado = resolverEstadoVista(data, isError);
 
   const opcionActiva = opcionesFechas.find((o) => o.fecha === fechaSeleccionada);
   const subtituloFecha =
@@ -59,7 +65,7 @@ export function FarmaciasTurnoPage() {
               <button
                 key={opcion.fecha}
                 type="button"
-                onClick={() => setFechaSeleccionada(opcion.fecha)}
+                onClick={() => setFechaElegida(opcion.fecha)}
                 aria-pressed={activa}
                 className={`inline-flex min-h-10 shrink-0 items-center justify-center rounded-full border px-4 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                   activa
@@ -82,7 +88,7 @@ export function FarmaciasTurnoPage() {
       ) : null}
 
       <section aria-live="polite" aria-busy={isPending || isFetching}>
-        {isPending ? (
+        {estado === 'cargando' ? (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {Array.from({ length: 2 }).map((_, index) => (
               <div
@@ -91,7 +97,7 @@ export function FarmaciasTurnoPage() {
               />
             ))}
           </div>
-        ) : isError ? (
+        ) : estado === 'error' ? (
           <div className="rounded-panel border border-hairline bg-cream-light p-6 text-center sm:p-8">
             <h2 className="font-display text-lg font-bold text-ink">
               No pudimos cargar las farmacias de turno
@@ -108,7 +114,7 @@ export function FarmaciasTurnoPage() {
               Reintentar
             </button>
           </div>
-        ) : data && data.farmacias.length > 0 ? (
+        ) : estado === 'lista' && data ? (
           <div className="space-y-4">
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {data.farmacias.map((farmacia) => (

@@ -20,7 +20,8 @@ aviso, última actualización correcta y último intento. La base es solo un res
 
 ### D2: Actualización automática, sin cron
 - Sin copia: la visita consulta COFATUC (timeout de 8 s). Si falla, responde 503.
-- Copia de más de 6 horas: se responde con ella y se refresca en segundo plano.
+- Copia de 6 a 24 horas: se responde con ella y se refresca en segundo plano.
+- Copia vacía o de más de 24 horas: la visita espera la consulta; si falla, recibe la copia.
 - Tras un intento, no se vuelve a consultar esa fecha antes de 5 minutos.
 - Una lista vacía nunca reemplaza una copia con farmacias.
 - Las visitas simultáneas comparten una sola consulta (por instancia del proceso).

@@ -11,6 +11,8 @@ import {
 } from '../../domain/utils/fecha-tucuman.util.js';
 
 export const VIGENCIA_COPIA_MS = 6 * 60 * 60 * 1000;
+/** Pasado este plazo (o si está vacía), la copia no se muestra sin volver a consultar. */
+export const ANTIGUEDAD_MAXIMA_COPIA_MS = 24 * 60 * 60 * 1000;
 export const ESPERA_ENTRE_INTENTOS_MS = 5 * 60 * 1000;
 const DIAS_HACIA_ATRAS = 1;
 const DIAS_HACIA_ADELANTE = 14;
@@ -75,14 +77,25 @@ export class ObtenerFarmaciasTurnoUseCase {
       ahora.getTime() - guardado.ultimoIntentoEn.getTime() >= ESPERA_ENTRE_INTENTOS_MS;
 
     if (guardado?.actualizadoEn) {
+      const antiguedad = ahora.getTime() - guardado.actualizadoEn.getTime();
+      const vacia = guardado.farmacias.length === 0;
       // Una lista vacía se revisa pronto: COFATUC puede no haber publicado todavía.
-      const vigencia = guardado.farmacias.length > 0 ? VIGENCIA_COPIA_MS : ESPERA_ENTRE_INTENTOS_MS;
-      if (puedeIntentar && ahora.getTime() - guardado.actualizadoEn.getTime() >= vigencia) {
-        // Se responde con la copia; el refresco no bloquea la visita.
-        void this.refrescar(objetivo, guardado, ahora).catch((error: unknown) => {
-          this.avisar('Falló el refresco en segundo plano', objetivo, error);
-        });
+      const vencida = antiguedad >= (vacia ? ESPERA_ENTRE_INTENTOS_MS : VIGENCIA_COPIA_MS);
+      const hayQueConsultar = vencida && (puedeIntentar || this.enCurso.has(objetivo));
+
+      if (!hayQueConsultar) {
+        return mapearRespuesta(guardado);
       }
+
+      if (vacia || antiguedad >= ANTIGUEDAD_MAXIMA_COPIA_MS) {
+        // Si la consulta falla, `refrescar` devuelve la copia anterior.
+        return mapearRespuesta(await this.refrescar(objetivo, guardado, ahora));
+      }
+
+      // Se responde con la copia; el refresco no bloquea la visita.
+      void this.refrescar(objetivo, guardado, ahora).catch((error: unknown) => {
+        this.avisar('Falló el refresco en segundo plano', objetivo, error);
+      });
       return mapearRespuesta(guardado);
     }
 

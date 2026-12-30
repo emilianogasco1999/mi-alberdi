@@ -69,9 +69,21 @@ export function obtenerFechaTurnoTucuman(now: Date = new Date()): string {
   return obtenerFechaHoyTucuman(new Date(now.getTime() - HORA_CAMBIO_TURNO * 60 * 60 * 1000));
 }
 
-export function generarOpcionesFechasTurno(cantidadDias = 7): OpcionFechaTurno[] {
-  const hoy = obtenerFechaTurnoTucuman();
+export type EstadoVistaTurnos = 'cargando' | 'error' | 'lista' | 'vacio';
 
+/** Los datos ya cargados tienen prioridad sobre un error al refrescarlos. */
+export function resolverEstadoVista(
+  data: { farmacias: unknown[] } | undefined,
+  isError: boolean,
+): EstadoVistaTurnos {
+  if (data) return data.farmacias.length > 0 ? 'lista' : 'vacio';
+  return isError ? 'error' : 'cargando';
+}
+
+export function generarOpcionesFechasTurno(
+  cantidadDias: number,
+  hoy: string,
+): OpcionFechaTurno[] {
   return Array.from({ length: cantidadDias }, (_, index) => {
     const fecha = sumarDiasFechaIso(hoy, index);
     const [year, month, day] = fecha.split('-').map(Number);

@@ -6,7 +6,7 @@ import { formatearFechaLargaEs } from '@/features/farmacias-turno/domain/utils/f
 import { useFarmaciasTurno } from '@/features/farmacias-turno/presentation/hooks/use-farmacias-turno';
 
 export function FarmaciaTurnoBanner() {
-  const { data, isLoading, isError } = useFarmaciasTurno();
+  const { data, isPending, isError } = useFarmaciasTurno();
 
   const farmaciaPrincipal = data?.farmacias[0] ?? null;
   const farmaciasExtra = data ? Math.max(data.farmacias.length - 1, 0) : 0;
@@ -36,7 +36,7 @@ export function FarmaciaTurnoBanner() {
             <BriefcaseMedical className="h-5 w-5" aria-hidden="true" />
           </span>
 
-          {isLoading ? (
+          {isPending && !isError ? (
             <div className="min-w-0 flex-1 space-y-2" aria-busy="true" aria-label="Cargando farmacia de turno">
               <div className="h-3 w-44 animate-pulse rounded bg-hairline/80" />
               <div className="h-5 w-56 animate-pulse rounded bg-hairline/80" />
