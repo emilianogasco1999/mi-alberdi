@@ -1,11 +1,17 @@
-export type AdminTab = 'revision' | 'pendientes' | 'activos' | 'usuarios' | 'reportes';
+export type AdminTab =
+  | 'revision'
+  | 'pendientes'
+  | 'activos'
+  | 'usuarios'
+  | 'reportes'
+  | 'farmacias';
 
 export type RolPanelModeracion = 'admin' | 'moderador';
 
 const TABS_POR_ROL: Record<RolPanelModeracion, readonly AdminTab[]> = {
-  admin: ['revision', 'pendientes', 'activos', 'usuarios', 'reportes'],
+  admin: ['revision', 'pendientes', 'activos', 'usuarios', 'reportes', 'farmacias'],
   // No 'activos': its listing endpoint is admin-only; the moderator panel is moderation only (S4).
-  moderador: ['revision', 'pendientes', 'reportes'],
+  moderador: ['revision', 'pendientes', 'reportes', 'farmacias'],
 };
 
 const TAB_POR_DEFECTO: AdminTab = 'pendientes';

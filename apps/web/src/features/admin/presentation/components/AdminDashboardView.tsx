@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Briefcase,
+  BriefcaseMedical,
   ClipboardCheck,
   ChevronDown,
   KeyRound,
@@ -71,6 +72,11 @@ const NegociosRevisionTab = dynamic(
   { loading: () => <ListRowSkeleton count={5} label="Cargando negocios por revisar" /> },
 );
 
+const FarmaciasAdminTab = dynamic(
+  () => import('./FarmaciasAdminTab').then((mod) => mod.FarmaciasAdminTab),
+  { loading: () => <ListRowSkeleton count={4} label="Cargando farmacias de turno" /> },
+);
+
 export type { AdminTab } from '../../domain/services/admin-tabs';
 
 const LIMITE_POR_PAGINA = 10;
@@ -96,6 +102,7 @@ const SIDEBAR_ITEMS: Readonly<
   activos: { label: 'Negocios activos', icon: LayoutGrid },
   usuarios: { label: 'Usuarios', icon: Star },
   reportes: { label: 'Reportes', icon: ShieldCheck },
+  farmacias: { label: 'Farmacias de turno', icon: BriefcaseMedical },
 };
 
 interface AdminDashboardViewProps {
@@ -314,6 +321,8 @@ export function AdminDashboardView({ nombre, initialTab, rol }: AdminDashboardVi
 
           <section className="min-w-0">
             {activeTab === 'revision' && <NegociosRevisionTab />}
+
+            {activeTab === 'farmacias' && <FarmaciasAdminTab />}
 
             {activeTab === 'pendientes' && (
               <div className="space-y-4">

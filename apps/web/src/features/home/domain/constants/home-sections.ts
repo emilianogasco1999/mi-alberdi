@@ -87,14 +87,6 @@ export const TESTIMONIOS_VECINOS: readonly TestimonioVecino[] = [
   },
 ];
 
-export const FARMACIA_TURNO_ACTUAL = {
-  eyebrow: 'Farmacia de Turno 24 hs · Hoy, Miércoles 25 de Nov',
-  nombre: 'Farmacia del Centro',
-  direccion: 'Av. Campero 245 (frente a la plaza)',
-  telefono: '(03865) 471-234',
-  telefonoHref: 'tel:+543865471234',
-} as const;
-
 export const CONTACTO_INFO = {
   telefono: '+54 9 3865 55-0123',
   telefonoHref: 'tel:+5493865550123',

@@ -3,18 +3,24 @@ import { describe, it } from 'node:test';
 import { getAllowedTabs, resolveActiveTab } from './admin-tabs';
 
 describe('getAllowedTabs', () => {
-  it('admin ve todas las secciones, incluida la revisión de negocios', () => {
+  it('admin ve todas las secciones, incluida la revisión de negocios y farmacias', () => {
     assert.deepEqual(getAllowedTabs('admin'), [
       'revision',
       'pendientes',
       'activos',
       'usuarios',
       'reportes',
+      'farmacias',
     ]);
   });
 
-  it('moderador solo ve secciones de moderación (sin usuarios ni activos)', () => {
-    assert.deepEqual(getAllowedTabs('moderador'), ['revision', 'pendientes', 'reportes']);
+  it('moderador solo ve secciones de moderación y farmacias (sin usuarios ni activos)', () => {
+    assert.deepEqual(getAllowedTabs('moderador'), [
+      'revision',
+      'pendientes',
+      'reportes',
+      'farmacias',
+    ]);
   });
 });
 
