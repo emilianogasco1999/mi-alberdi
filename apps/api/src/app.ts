@@ -27,6 +27,7 @@ import { OpinionesRoutes } from '@features/opiniones/presentation/routes/opinion
 import { ModeracionRoutes } from '@features/moderacion/presentation/routes/moderacion.routes.js';
 import { UsuariosRoutes } from '@features/usuarios/presentation/routes/usuarios.routes.js';
 import { PerfilRoutes } from '@features/usuarios/presentation/routes/perfil.routes.js';
+import { FarmaciasTurnoRoutes } from '@features/farmacias-turno/presentation/routes/farmacias-turno.routes.js';
 
 export const createApp = (): Express => {
   const app = express();
@@ -105,6 +106,7 @@ export const createApp = (): Express => {
   app.use('/api/moderacion', ModeracionRoutes());
   app.use('/api/admin/usuarios', UsuariosRoutes());
   app.use('/api/usuarios/perfil', PerfilRoutes());
+  app.use('/api/farmacias-turno', FarmaciasTurnoRoutes());
 
   // Manejador centralizado de errores
   app.use(errorHandler);
