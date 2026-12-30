@@ -52,33 +52,38 @@ export function FormSkeleton({ label = 'Cargando formulario' }: { label?: string
   );
 }
 
-/** Skeleton para la página de planes y precios. */
+/** Skeleton para la página de planes y precios (basado en V06 - Precios y Planes Carga). */
 export function PlanesSkeleton() {
   return (
     <div
       role="status"
       aria-busy="true"
       aria-label="Cargando planes"
-      className="mx-auto max-w-6xl px-4 py-12 sm:px-6"
+      className="mx-auto max-w-7xl space-y-10 bg-white px-4 py-10 sm:px-8 sm:py-14 lg:px-12"
     >
-      <div className="mx-auto mb-10 max-w-xl space-y-3 text-center">
-        <Skeleton className="mx-auto h-8 w-64" />
-        <Skeleton className="mx-auto h-4 w-80 max-w-full" />
+      <Skeleton className="h-4 w-40" />
+      <div className="mx-auto max-w-2xl space-y-3 text-center">
+        <Skeleton className="mx-auto h-4 w-44 rounded-full" />
+        <Skeleton className="mx-auto h-12 w-96 max-w-full rounded-input" />
+        <Skeleton className="mx-auto h-4 w-full max-w-lg rounded-full" />
       </div>
-      <div className="grid gap-6 md:grid-cols-3">
+      <Skeleton className="h-14 w-full rounded-panel" />
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         {Array.from({ length: 3 }, (_, idx) => (
           <div
             key={idx}
             className="space-y-4 rounded-panel border border-hairline bg-white p-6"
           >
-            <Skeleton className="h-5 w-32" />
-            <Skeleton className="h-8 w-24" />
-            <div className="space-y-2 pt-2">
+            <Skeleton className="h-6 w-36" />
+            <Skeleton className="h-4 w-56 max-w-full" />
+            <Skeleton className="h-10 w-28" />
+            <div className="space-y-2.5 pt-2">
               <Skeleton className="h-3.5 w-full" />
+              <Skeleton className="h-3.5 w-11/12" />
               <Skeleton className="h-3.5 w-5/6" />
               <Skeleton className="h-3.5 w-4/6" />
             </div>
-            <Skeleton className="mt-4 h-[41px] w-full rounded-full" />
+            <Skeleton className="mt-6 h-[41px] w-full rounded-full" />
           </div>
         ))}
       </div>
