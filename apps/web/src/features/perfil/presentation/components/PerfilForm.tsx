@@ -56,10 +56,12 @@ export function PerfilForm({ perfil }: PerfilFormProps) {
   const rolLabel = ROL_LABELS[perfil.rol] ?? perfil.rol;
 
   return (
-    <section className="max-w-xl rounded-panel border border-hairline bg-white p-6 sm:p-8">
-      <div className="mb-6 space-y-1">
-        <h2 className="font-display text-xl font-bold text-ink sm:text-2xl">Datos personales</h2>
-        <p className="text-sm text-muted">
+    <section className="flex h-full flex-col rounded-panel border border-hairline bg-white px-6 py-7">
+      <div className="mb-4 space-y-1">
+        <h2 className="font-display text-2xl font-bold leading-tight text-ink">
+          Datos personales
+        </h2>
+        <p className="text-[11px] leading-snug text-muted">
           Actualizá tu nombre y teléfono de contacto. Tu correo y rol son de solo lectura.
         </p>
       </div>
@@ -69,7 +71,7 @@ export function PerfilForm({ perfil }: PerfilFormProps) {
         onChange={() => {
           if (isSuccess || isError) resetMutation();
         }}
-        className="space-y-5"
+        className="flex flex-1 flex-col gap-4"
         noValidate
       >
         <FieldGroup>
@@ -112,36 +114,38 @@ export function PerfilForm({ perfil }: PerfilFormProps) {
           />
         </FieldGroup>
 
-        {isSuccess && (
-          <div
-            role="status"
-            className="flex items-center gap-2 rounded-input border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-primary-dark"
-          >
-            <CheckCircle2 className="h-4 w-4 shrink-0 text-success" aria-hidden="true" />
-            <span>Cambios guardados correctamente.</span>
-          </div>
-        )}
-
-        {isError && (
-          <div
-            role="alert"
-            className="flex items-center gap-2 rounded-input border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
-          >
-            <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>No pudimos guardar tus cambios. Intentá de nuevo en unos minutos.</span>
-          </div>
-        )}
-
-        <Button type="submit" disabled={isPending || !isDirty} className="w-full">
-          {isPending ? (
-            <>
-              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-              Guardando cambios...
-            </>
-          ) : (
-            'Guardar cambios'
+        <div className="mt-auto space-y-4 pt-2">
+          {isSuccess && (
+            <div
+              role="status"
+              className="flex items-center gap-2 rounded-input border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-medium text-primary-dark"
+            >
+              <CheckCircle2 className="h-4 w-4 shrink-0 text-success" aria-hidden="true" />
+              <span>Cambios guardados correctamente.</span>
+            </div>
           )}
-        </Button>
+
+          {isError && (
+            <div
+              role="alert"
+              className="flex items-center gap-2 rounded-input border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800"
+            >
+              <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>No pudimos guardar tus cambios. Intentá de nuevo en unos minutos.</span>
+            </div>
+          )}
+
+          <Button type="submit" disabled={isPending || !isDirty} className="w-full">
+            {isPending ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                Guardando cambios...
+              </>
+            ) : (
+              'Guardar cambios'
+            )}
+          </Button>
+        </div>
       </form>
     </section>
   );
