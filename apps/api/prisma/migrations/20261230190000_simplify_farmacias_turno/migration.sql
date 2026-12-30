@@ -1,9 +1,9 @@
 -- farmacias_turno only caches COFATUC data, so it is rebuilt instead of converted.
 -- DropTable
-DROP TABLE "farmacias_turno";
+DROP TABLE IF EXISTS "farmacias_turno";
 
 -- DropEnum
-DROP TYPE "fuente_turno_farmacia";
+DROP TYPE IF EXISTS "fuente_turno_farmacia";
 
 -- CreateTable
 CREATE TABLE "farmacias_turno" (
