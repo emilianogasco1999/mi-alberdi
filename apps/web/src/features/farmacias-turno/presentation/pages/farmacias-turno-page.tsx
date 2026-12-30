@@ -18,7 +18,7 @@ export function FarmaciasTurnoPage() {
     opcionesFechas[0]?.fecha ?? '',
   );
 
-  const { data, isLoading, isFetching, isError, refetch } = useFarmaciasTurno(
+  const { data, isPending, isFetching, isError, refetch } = useFarmaciasTurno(
     fechaSeleccionada || undefined,
   );
 
@@ -81,8 +81,8 @@ export function FarmaciasTurnoPage() {
         </aside>
       ) : null}
 
-      <section aria-live="polite" aria-busy={isLoading || isFetching}>
-        {isLoading ? (
+      <section aria-live="polite" aria-busy={isPending || isFetching}>
+        {isPending ? (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {Array.from({ length: 2 }).map((_, index) => (
               <div
@@ -112,7 +112,7 @@ export function FarmaciasTurnoPage() {
           <div className="space-y-4">
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {data.farmacias.map((farmacia) => (
-                <FarmaciaTurnoCard key={farmacia.id} farmacia={farmacia} />
+                <FarmaciaTurnoCard key={farmacia.nombre} farmacia={farmacia} />
               ))}
             </div>
             {actualizadoEn ? (

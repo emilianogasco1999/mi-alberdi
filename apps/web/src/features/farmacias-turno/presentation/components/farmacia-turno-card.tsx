@@ -18,12 +18,6 @@ export function FarmaciaTurnoCard({ farmacia }: FarmaciaTurnoCardProps) {
               {farmacia.nombre}
             </h2>
           </div>
-
-          {farmacia.fuente === 'manual' ? (
-            <span className="shrink-0 rounded-full border border-hairline bg-cream-light px-2.5 py-0.5 text-[11px] font-medium text-ink-soft">
-              Actualizado
-            </span>
-          ) : null}
         </div>
 
         <div className="space-y-1.5 text-sm text-muted">

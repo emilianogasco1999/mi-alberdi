@@ -1,5 +1,7 @@
 const TUCUMAN_TIMEZONE = 'America/Argentina/Tucuman';
 
+const HORA_CAMBIO_TURNO = 8;
+
 const tucumanDateFormatter = new Intl.DateTimeFormat('en-CA', {
   timeZone: TUCUMAN_TIMEZONE,
   year: 'numeric',
@@ -21,6 +23,13 @@ export function obtenerFechaActualTucuman(now: Date = new Date()): string {
   }
 
   return `${year}-${month}-${day}`;
+}
+
+/**
+ * Fecha del turno vigente: cada turno rige desde las 08:00 hasta las 08:00 del día siguiente.
+ */
+export function obtenerFechaTurnoTucuman(now: Date = new Date()): string {
+  return obtenerFechaActualTucuman(new Date(now.getTime() - HORA_CAMBIO_TURNO * 60 * 60 * 1000));
 }
 
 /**

@@ -1,5 +1,7 @@
 const TUCUMAN_TIMEZONE = 'America/Argentina/Tucuman';
 
+const HORA_CAMBIO_TURNO = 8;
+
 const fechaIsoFormatter = new Intl.DateTimeFormat('en-CA', {
   timeZone: TUCUMAN_TIMEZONE,
   year: 'numeric',
@@ -60,8 +62,15 @@ export function formatearFechaLargaEs(fechaIso: string): string {
   return capitalizar(fechaLargaFormatter.format(date));
 }
 
+/**
+ * Fecha del turno vigente: cada turno rige desde las 08:00 hasta las 08:00 del día siguiente.
+ */
+export function obtenerFechaTurnoTucuman(now: Date = new Date()): string {
+  return obtenerFechaHoyTucuman(new Date(now.getTime() - HORA_CAMBIO_TURNO * 60 * 60 * 1000));
+}
+
 export function generarOpcionesFechasTurno(cantidadDias = 7): OpcionFechaTurno[] {
-  const hoy = obtenerFechaHoyTucuman();
+  const hoy = obtenerFechaTurnoTucuman();
 
   return Array.from({ length: cantidadDias }, (_, index) => {
     const fecha = sumarDiasFechaIso(hoy, index);

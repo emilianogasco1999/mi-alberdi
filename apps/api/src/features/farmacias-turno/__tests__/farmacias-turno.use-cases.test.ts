@@ -1,86 +1,76 @@
 import assert from 'node:assert/strict';
-import { randomUUID } from 'node:crypto';
 import { describe, it } from 'node:test';
 import type {
-  FarmaciaTurnoEntity,
+  RegistroTurnoEntity,
   ResultadoScrapingFarmaciasTurno,
 } from '../domain/entities/farmacia-turno.entity.js';
 import type { IFarmaciasTurnoRepository } from '../domain/repositories/IFarmaciasTurnoRepository.js';
-import type { ICofatucScraperService } from '../domain/services/ICofatucScraperService.js';
 import {
   normalizarTelefonoHref,
-  obtenerFechaActualTucuman,
+  obtenerFechaTurnoTucuman,
 } from '../domain/utils/fecha-tucuman.util.js';
 import { ObtenerFarmaciasTurnoUseCase } from '../application/use-cases/obtener-farmacias-turno.use-case.js';
-import { SincronizarFarmaciasTurnoUseCase } from '../application/use-cases/sincronizar-farmacias-turno.use-case.js';
 
-class InMemoryFarmaciasTurnoRepository implements IFarmaciasTurnoRepository {
-  public readonly rows: FarmaciaTurnoEntity[] = [];
+const HORA = 60 * 60 * 1000;
+const AHORA = new Date('2026-12-23T15:00:00.000Z'); // 12:00 en Tucumán
+const HOY = '2026-12-23';
 
-  async listarPorFecha(fechaIso: string): Promise<FarmaciaTurnoEntity[]> {
-    return this.rows
-      .filter((r) => r.fecha === fechaIso)
-      .map((r) => ({ ...r }));
+class InMemoryRepository implements IFarmaciasTurnoRepository {
+  readonly rows = new Map<string, RegistroTurnoEntity>();
+
+  async buscarPorFecha(fecha: string): Promise<RegistroTurnoEntity | null> {
+    return this.rows.get(fecha) ?? null;
   }
 
-  async guardarDesdeCofatuc(
-    fechaIso: string,
-    datos: ResultadoScrapingFarmaciasTurno,
-    sincronizadoEn: Date = new Date(),
-  ): Promise<number> {
-    if (datos.farmacias.length === 0) {
-      return 0;
-    }
-
-    const manuales = new Set(
-      this.rows
-        .filter((r) => r.fecha === fechaIso && r.fuente === 'manual')
-        .map((r) => r.nombre.trim().toLowerCase()),
-    );
-
-    let count = 0;
-    for (const f of datos.farmacias) {
-      if (manuales.has(f.nombre.trim().toLowerCase())) {
-        continue;
-      }
-
-      const existing = this.rows.find(
-        (r) => r.fecha === fechaIso && r.nombre === f.nombre,
-      );
-      if (existing) {
-        existing.domicilio = f.domicilio;
-        existing.telefono = f.telefono;
-        existing.tituloFecha = datos.tituloFecha;
-        existing.avisoHorario = datos.avisoHorario;
-        existing.fuente = 'cofatuc';
-        existing.sincronizadoEn = sincronizadoEn;
-      } else {
-        this.rows.push({
-          id: randomUUID(),
-          fecha: fechaIso,
-          nombre: f.nombre,
-          domicilio: f.domicilio,
-          telefono: f.telefono,
-          tituloFecha: datos.tituloFecha,
-          avisoHorario: datos.avisoHorario,
-          fuente: 'cofatuc',
-          sincronizadoEn,
-        });
-      }
-      count += 1;
-    }
-
-    return count;
+  async guardar(registro: RegistroTurnoEntity): Promise<void> {
+    this.rows.set(registro.fecha, registro);
   }
 }
 
-const silentLogger = { warn: () => undefined };
+function resultado(...nombres: string[]): ResultadoScrapingFarmaciasTurno {
+  return {
+    fecha: HOY,
+    tituloFecha: 'Miércoles 23',
+    avisoHorario: '08:00 a 08:00',
+    farmacias: nombres.map((nombre) => ({
+      nombre,
+      domicilio: 'Campero 245',
+      telefono: '03865 47-1234',
+    })),
+  };
+}
+
+function copia(antiguedadMs: number, ...nombres: string[]): RegistroTurnoEntity {
+  const actualizadoEn = new Date(AHORA.getTime() - antiguedadMs);
+  return { ...resultado(...nombres), actualizadoEn, ultimoIntentoEn: actualizadoEn };
+}
+
+function crear(consultar: () => Promise<ResultadoScrapingFarmaciasTurno>) {
+  const repo = new InMemoryRepository();
+  const estado = { llamadas: 0, ahora: AHORA };
+  const useCase = new ObtenerFarmaciasTurnoUseCase(
+    repo,
+    {
+      obtenerTurnosPorFecha: () => {
+        estado.llamadas += 1;
+        return consultar();
+      },
+    },
+    { now: () => estado.ahora, logger: { warn: () => undefined } },
+  );
+  return { repo, estado, useCase };
+}
+
+const fallar = async (): Promise<never> => {
+  throw new Error('Timeout de COFATUC');
+};
+const esperarRefresco = () => new Promise((resolve) => setImmediate(resolve));
+const nombres = (r: { farmacias: { nombre: string }[] }) => r.farmacias.map((f) => f.nombre);
 
 describe('Utilidades de fecha y teléfono (farmacias-turno)', () => {
-  it('calcula la fecha de hoy en America/Argentina/Tucuman (UTC-3)', () => {
-    // 2026-12-24 01:30 UTC corresponde a 2026-12-23 22:30 en Tucumán
-    const fechaUtcNoche = new Date('2026-12-24T01:30:00.000Z');
-    assert.equal(obtenerFechaActualTucuman(fechaUtcNoche), '2026-12-23');
+  it('el turno cambia a las 08:00 de Tucumán, no a medianoche', () => {
+    assert.equal(obtenerFechaTurnoTucuman(new Date('2026-12-24T10:59:00.000Z')), '2026-12-23');
+    assert.equal(obtenerFechaTurnoTucuman(new Date('2026-12-24T11:00:00.000Z')), '2026-12-24');
   });
 
   it('normaliza enlaces tel: correctamente', () => {
@@ -92,209 +82,86 @@ describe('Utilidades de fecha y teléfono (farmacias-turno)', () => {
 });
 
 describe('ObtenerFarmaciasTurnoUseCase', () => {
-  it('cache hit: devuelve datos de DB sin llamar al scraper si no venció el cooldown', async () => {
-    const repo = new InMemoryFarmaciasTurnoRepository();
-    const ahora = new Date('2026-12-23T15:00:00.000Z');
-    repo.rows.push({
-      id: randomUUID(),
-      fecha: '2026-12-23',
-      nombre: 'Alberdi Central',
-      domicilio: 'Av. Campero 245',
-      telefono: '03865 47-1234',
-      tituloFecha: 'Miércoles 23',
-      avisoHorario: '08:00 a 08:00',
-      fuente: 'cofatuc',
-      sincronizadoEn: new Date('2026-12-23T14:00:00.000Z'),
-    });
+  it('sin copia: consulta COFATUC, guarda y devuelve el resultado', async () => {
+    const { repo, useCase } = crear(async () => resultado('San Martín'));
 
-    let scraperCalls = 0;
-    const scraper: ICofatucScraperService = {
-      async obtenerTurnosPorFecha() {
-        scraperCalls += 1;
-        return { fecha: '2026-12-23', tituloFecha: null, avisoHorario: null, farmacias: [] };
-      },
-    };
+    const respuesta = await useCase.execute();
 
-    const useCase = new ObtenerFarmaciasTurnoUseCase(repo, scraper, {
-      cooldownMs: 6 * 60 * 60 * 1000,
-      now: () => ahora,
-      logger: silentLogger,
-    });
-
-    const respuesta = await useCase.execute('2026-12-23');
-    assert.equal(scraperCalls, 0);
-    assert.equal(respuesta.farmacias.length, 1);
+    assert.equal(respuesta.fecha, HOY);
+    assert.deepEqual(nombres(respuesta), ['San Martín']);
     assert.equal(respuesta.farmacias[0].telefonoHref, 'tel:03865471234');
+    assert.equal(respuesta.actualizadoEn, AHORA.toISOString());
+    assert.equal(repo.rows.get(HOY)?.farmacias.length, 1);
   });
 
-  it('cache miss: consulta scraper, persiste en DB y devuelve el resultado', async () => {
-    const repo = new InMemoryFarmaciasTurnoRepository();
-    const ahora = new Date('2026-12-23T15:00:00.000Z');
+  it('copia vigente: no consulta COFATUC', async () => {
+    const { repo, estado, useCase } = crear(async () => resultado('Nueva'));
+    repo.rows.set(HOY, copia(HORA, 'Central'));
 
-    const scraper: ICofatucScraperService = {
-      async obtenerTurnosPorFecha(fechaIso) {
-        return {
-          fecha: fechaIso,
-          tituloFecha: 'Miércoles 23 de Diciembre',
-          avisoHorario: '08:00 hs a 08:00 hs',
-          farmacias: [
-            {
-              nombre: 'San Martín',
-              domicilio: 'Belgrano 120',
-              telefono: '03865 47-5555',
-            },
-          ],
-        };
-      },
-    };
-
-    const useCase = new ObtenerFarmaciasTurnoUseCase(repo, scraper, {
-      now: () => ahora,
-      logger: silentLogger,
-    });
-
-    const respuesta = await useCase.execute('2026-12-23');
-    assert.equal(respuesta.fecha, '2026-12-23');
-    assert.equal(respuesta.farmacias.length, 1);
-    assert.equal(respuesta.farmacias[0].nombre, 'San Martín');
-    assert.equal(respuesta.farmacias[0].telefonoHref, 'tel:03865475555');
-    assert.equal(repo.rows.length, 1);
+    assert.deepEqual(nombres(await useCase.execute(HOY)), ['Central']);
+    assert.equal(estado.llamadas, 0);
   });
 
-  it('fallback ante error o respuesta vacía de COFATUC: preserva datos previos en DB', async () => {
-    const repo = new InMemoryFarmaciasTurnoRepository();
-    const ahora = new Date('2026-12-24T15:00:00.000Z');
-    repo.rows.push({
-      id: randomUUID(),
-      fecha: '2026-12-23',
-      nombre: 'Alberdi Central',
-      domicilio: 'Av. Campero 245',
-      telefono: '03865 47-1234',
-      tituloFecha: 'Miércoles 23',
-      avisoHorario: '08:00 a 08:00',
-      fuente: 'cofatuc',
-      sincronizadoEn: new Date('2026-12-23T01:00:00.000Z'), // vencido
-    });
+  it('copia vencida: responde sin esperar y refresca en segundo plano', async () => {
+    let liberar: (r: ResultadoScrapingFarmaciasTurno) => void = () => undefined;
+    const { repo, estado, useCase } = crear(() => new Promise((resolve) => (liberar = resolve)));
+    repo.rows.set(HOY, copia(7 * HORA, 'Central'));
 
-    const scraperConError: ICofatucScraperService = {
-      async obtenerTurnosPorFecha() {
-        throw new Error('Timeout de COFATUC');
-      },
-    };
+    assert.deepEqual(nombres(await useCase.execute(HOY)), ['Central']);
+    assert.equal(estado.llamadas, 1);
 
-    const useCaseError = new ObtenerFarmaciasTurnoUseCase(repo, scraperConError, {
-      now: () => ahora,
-      logger: silentLogger,
-    });
-    const resError = await useCaseError.execute('2026-12-23');
-    assert.equal(resError.farmacias.length, 1);
-    assert.equal(resError.farmacias[0].nombre, 'Alberdi Central');
-
-    const scraperVacio: ICofatucScraperService = {
-      async obtenerTurnosPorFecha(fechaIso) {
-        return { fecha: fechaIso, tituloFecha: null, avisoHorario: null, farmacias: [] };
-      },
-    };
-    const useCaseVacio = new ObtenerFarmaciasTurnoUseCase(repo, scraperVacio, {
-      now: () => ahora,
-      logger: silentLogger,
-    });
-    const resVacio = await useCaseVacio.execute('2026-12-23');
-    assert.equal(resVacio.farmacias.length, 1);
-    assert.equal(resVacio.farmacias[0].nombre, 'Alberdi Central');
+    liberar(resultado('Nueva'));
+    await esperarRefresco();
+    assert.deepEqual(nombres(await useCase.execute(HOY)), ['Nueva']);
   });
 
-  it('respeta registros cargados con fuente = manual y no los sobrescribe al resincronizar', async () => {
-    const repo = new InMemoryFarmaciasTurnoRepository();
-    const ahora = new Date('2026-12-24T15:00:00.000Z');
-    repo.rows.push({
-      id: randomUUID(),
-      fecha: '2026-12-23',
-      nombre: 'Alberdi Central',
-      domicilio: 'Domicilio Corregido Manualmente 100',
-      telefono: '03865 47-0000',
-      tituloFecha: 'Manual',
-      avisoHorario: 'Corregido por admin',
-      fuente: 'manual',
-      sincronizadoEn: new Date('2026-12-23T01:00:00.000Z'), // vencido
-    });
+  it('falla o lista vacía: conserva la copia y no reintenta antes de 5 minutos', async () => {
+    for (const consultar of [fallar, async () => resultado()]) {
+      const { repo, estado, useCase } = crear(consultar);
+      repo.rows.set(HOY, copia(7 * HORA, 'Central'));
 
-    const scraper: ICofatucScraperService = {
-      async obtenerTurnosPorFecha(fechaIso) {
-        return {
-          fecha: fechaIso,
-          tituloFecha: 'COFATUC',
-          avisoHorario: 'COFATUC aviso',
-          farmacias: [
-            {
-              nombre: 'Alberdi Central',
-              domicilio: 'Av. Vieja 999',
-              telefono: '03865 99-9999',
-            },
-            {
-              nombre: 'Farmacia Nueva',
-              domicilio: 'Mitre 40',
-              telefono: '03865 47-2222',
-            },
-          ],
-        };
-      },
-    };
+      await useCase.execute(HOY);
+      await esperarRefresco();
+      assert.deepEqual(nombres(await useCase.execute(HOY)), ['Central']);
+      assert.equal(estado.llamadas, 1);
 
-    const useCase = new ObtenerFarmaciasTurnoUseCase(repo, scraper, {
-      now: () => ahora,
-      logger: silentLogger,
-    });
-
-    const res = await useCase.execute('2026-12-23');
-    const manual = res.farmacias.find((f) => f.nombre === 'Alberdi Central');
-    const nueva = res.farmacias.find((f) => f.nombre === 'Farmacia Nueva');
-
-    assert.equal(manual?.fuente, 'manual');
-    assert.equal(manual?.domicilio, 'Domicilio Corregido Manualmente 100');
-    assert.equal(manual?.telefono, '03865 47-0000');
-    assert.equal(nueva?.fuente, 'cofatuc');
-    assert.equal(nueva?.domicilio, 'Mitre 40');
+      estado.ahora = new Date(AHORA.getTime() + 5 * 60 * 1000);
+      await useCase.execute(HOY);
+      assert.equal(estado.llamadas, 2);
+    }
   });
-});
 
-describe('SincronizarFarmaciasTurnoUseCase', () => {
-  it('sincroniza hoy + próximos 6 días tolerando días vacíos y errores', async () => {
-    const repo = new InMemoryFarmaciasTurnoRepository();
-    const ahora = new Date('2026-12-24T01:30:00.000Z'); // 2026-12-23 en Tucumán
-    const fechasConsultadas: string[] = [];
+  it('sin copia y COFATUC caído: responde 503 y no reintenta en cada visita', async () => {
+    const { estado, useCase } = crear(fallar);
 
-    const scraper: ICofatucScraperService = {
-      async obtenerTurnosPorFecha(fechaIso) {
-        fechasConsultadas.push(fechaIso);
-        if (fechaIso === '2026-12-25') {
-          return { fecha: fechaIso, tituloFecha: null, avisoHorario: null, farmacias: [] };
-        }
-        if (fechaIso === '2026-12-26') {
-          throw new Error('503 Service Unavailable');
-        }
-        return {
-          fecha: fechaIso,
-          tituloFecha: `Turnos ${fechaIso}`,
-          avisoHorario: '08:00 a 08:00',
-          farmacias: [{ nombre: 'Alberdi Central', domicilio: 'Campero 245', telefono: null }],
-        };
-      },
-    };
+    await assert.rejects(useCase.execute(HOY), { statusCode: 503 });
+    await assert.rejects(useCase.execute(HOY), { statusCode: 503 });
+    assert.equal(estado.llamadas, 1);
+  });
 
-    const useCase = new SincronizarFarmaciasTurnoUseCase(repo, scraper, {
-      now: () => ahora,
-    });
+  it('sin copia y sin turnos publicados: devuelve lista vacía, no error', async () => {
+    const { estado, useCase } = crear(async () => resultado());
 
-    const resultado = await useCase.execute();
+    assert.deepEqual(nombres(await useCase.execute(HOY)), []);
+    assert.deepEqual(nombres(await useCase.execute(HOY)), []);
+    assert.equal(estado.llamadas, 1);
+  });
 
-    assert.equal(fechasConsultadas.length, 7);
-    assert.equal(fechasConsultadas[0], '2026-12-23');
-    assert.equal(fechasConsultadas[6], '2026-12-29');
-    assert.equal(resultado.diasSolicitados, 7);
-    assert.equal(resultado.diasSincronizados, 5);
-    assert.equal(resultado.diasOmitidos, 1);
-    assert.equal(resultado.diasConError, 1);
-    assert.equal(resultado.farmaciasGuardadas, 5);
+  it('visitas simultáneas comparten una sola consulta', async () => {
+    const { estado, useCase } = crear(async () => resultado('Central'));
+
+    await Promise.all([useCase.execute(HOY), useCase.execute(HOY)]);
+
+    assert.equal(estado.llamadas, 1);
+  });
+
+  it('solo acepta fechas desde ayer hasta 14 días adelante', async () => {
+    const { estado, useCase } = crear(async () => resultado('Central'));
+
+    await useCase.execute('2026-12-22');
+    await useCase.execute('2027-01-06');
+    await assert.rejects(useCase.execute('2026-12-21'), { statusCode: 400 });
+    await assert.rejects(useCase.execute('2027-01-07'), { statusCode: 400 });
+    assert.equal(estado.llamadas, 2);
   });
 });

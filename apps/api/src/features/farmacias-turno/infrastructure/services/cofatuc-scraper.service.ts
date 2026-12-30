@@ -40,6 +40,11 @@ export function parsearHtmlCofatuc(
 ): ResultadoScrapingFarmaciasTurno {
   const $ = cheerio.load(html);
 
+  // Una página de mantenimiento o un rediseño no deben leerse como "sin turnos".
+  if ($('.fdt-aviso, section.fdt-loc').length === 0) {
+    throw new Error('La respuesta de COFATUC no tiene el formato esperado');
+  }
+
   const tituloFecha = truncarTexto(
     $('.fdt-titulo').first().text() || $('h1').first().text(),
     160,

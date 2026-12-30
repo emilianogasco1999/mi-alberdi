@@ -56,7 +56,6 @@ const envSchema = z.object({
   BETTER_AUTH_URL: z.string().default(''),
   GOOGLE_CLIENT_ID: z.string().default(''),
   GOOGLE_CLIENT_SECRET: z.string().default(''),
-  CRON_SECRET: z.string().default(''),
 });
 
 

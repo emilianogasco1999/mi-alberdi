@@ -3,13 +3,14 @@ export const farmaciasTurnoMessages = {
     statusCode: 200,
     message: 'Farmacias de turno obtenidas exitosamente',
   },
-  sincronizarSuccess: {
-    statusCode: 200,
-    message: 'Sincronización de farmacias de turno completada',
+  fechaFueraDeRango: {
+    statusCode: 400,
+    code: 'FARMACIAS_TURNO_FECHA_FUERA_DE_RANGO',
+    message: 'La fecha debe estar entre ayer y los próximos 14 días',
   },
-  cronUnauthorized: {
-    statusCode: 401,
-    code: 'UNAUTHORIZED',
-    message: 'Autenticación o secreto de cron inválido para sincronizar farmacias de turno',
+  fuenteNoDisponible: {
+    statusCode: 503,
+    code: 'FARMACIAS_TURNO_NO_DISPONIBLE',
+    message: 'No pudimos consultar las farmacias de turno. Intentá nuevamente en unos minutos.',
   },
 } as const;

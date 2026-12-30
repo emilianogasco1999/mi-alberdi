@@ -24,9 +24,6 @@ export function esFechaCalendarioValida(fecha: string): boolean {
   );
 }
 
-export const FuenteTurnoFarmaciaSchema = z.enum(['cofatuc', 'manual']);
-export type FuenteTurnoFarmaciaDto = z.infer<typeof FuenteTurnoFarmaciaSchema>;
-
 export const ConsultarFarmaciasTurnoQuerySchema = z.object({
   fecha: z
     .string()
@@ -40,12 +37,10 @@ export const ConsultarFarmaciasTurnoQuerySchema = z.object({
 export type ConsultarFarmaciasTurnoQuery = z.infer<typeof ConsultarFarmaciasTurnoQuerySchema>;
 
 export const FarmaciaTurnoItemSchema = z.object({
-  id: z.string().uuid(),
   nombre: z.string(),
   domicilio: z.string().nullable(),
   telefono: z.string().nullable(),
   telefonoHref: z.string().nullable(),
-  fuente: FuenteTurnoFarmaciaSchema,
 });
 
 export type FarmaciaTurnoItemDto = z.infer<typeof FarmaciaTurnoItemSchema>;
@@ -59,38 +54,3 @@ export const FarmaciasTurnoRespuestaSchema = z.object({
 });
 
 export type FarmaciasTurnoRespuestaDto = z.infer<typeof FarmaciasTurnoRespuestaSchema>;
-
-export const SincronizarFarmaciasTurnoBodySchema = z.object({
-  dias: z.coerce.number().int().min(1).max(14).default(7).optional(),
-  fechaInicio: z
-    .string()
-    .trim()
-    .refine(esFechaCalendarioValida, {
-      message: 'La fechaInicio debe tener formato YYYY-MM-DD válido',
-    })
-    .optional(),
-});
-
-export type SincronizarFarmaciasTurnoBody = z.infer<typeof SincronizarFarmaciasTurnoBodySchema>;
-
-export const SincronizarFarmaciasTurnoDiaSchema = z.object({
-  fecha: z.string().regex(FECHA_ISO_REGEX),
-  estado: z.enum(['sincronizado', 'vacio', 'error']),
-  cantidad: z.number().int().nonnegative(),
-  error: z.string().nullable().optional(),
-});
-
-export type SincronizarFarmaciasTurnoDiaDto = z.infer<typeof SincronizarFarmaciasTurnoDiaSchema>;
-
-export const SincronizarFarmaciasTurnoResultadoSchema = z.object({
-  diasSolicitados: z.number().int().nonnegative(),
-  diasSincronizados: z.number().int().nonnegative(),
-  diasOmitidos: z.number().int().nonnegative(),
-  diasConError: z.number().int().nonnegative(),
-  farmaciasGuardadas: z.number().int().nonnegative(),
-  detalles: z.array(SincronizarFarmaciasTurnoDiaSchema),
-});
-
-export type SincronizarFarmaciasTurnoResultadoDto = z.infer<
-  typeof SincronizarFarmaciasTurnoResultadoSchema
->;

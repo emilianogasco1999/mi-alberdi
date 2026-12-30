@@ -2,7 +2,7 @@
  * @openapi
  * tags:
  *   name: Farmacias de Turno
- *   description: Consulta y sincronización de farmacias de turno en Juan Bautista Alberdi (COFATUC)
+ *   description: Consulta de farmacias de turno en Juan Bautista Alberdi (COFATUC)
  */
 
 /**
@@ -18,50 +18,12 @@
  *         schema:
  *           type: string
  *           example: '2026-12-23'
- *         description: Fecha calendario YYYY-MM-DD (por defecto hoy en America/Argentina/Tucuman)
+ *         description: Fecha calendario YYYY-MM-DD (por defecto el turno vigente, que cambia a las 08:00 de Tucumán). Entre ayer y 14 días adelante
  *     responses:
  *       200:
- *         description: Turnos obtenidos desde PostgreSQL (con refresco cache-first si venció el cooldown)
+ *         description: Turnos desde la copia en PostgreSQL; si tiene más de 6 horas se refresca en segundo plano
  *       400:
- *         description: Parámetro fecha inválido
- */
-
-/**
- * @openapi
- * /api/farmacias-turno/sincronizar:
- *   post:
- *     summary: Sincronizar farmacias de turno desde COFATUC (hoy + próximos 6 días)
- *     tags: [Farmacias de Turno]
- *     security:
- *       - bearerAuth: []
- *       - cookieAuth: []
- *     parameters:
- *       - in: header
- *         name: x-cron-secret
- *         required: false
- *         schema:
- *           type: string
- *         description: Secreto alternativo al token de sesión admin/moderador para ejecución por cron
- *     requestBody:
- *       required: false
- *       content:
- *         application/json:
- *           schema:
- *             type: object
- *             properties:
- *               dias:
- *                 type: integer
- *                 minimum: 1
- *                 maximum: 14
- *                 default: 7
- *               fechaInicio:
- *                 type: string
- *                 example: '2026-12-23'
- *     responses:
- *       200:
- *         description: Resumen de la sincronización por día
- *       401:
- *         description: No autenticado o secreto de cron inválido
- *       403:
- *         description: Sin permisos (requiere admin o moderador)
+ *         description: Fecha inválida o fuera de rango
+ *       503:
+ *         description: COFATUC no disponible y sin copia guardada
  */

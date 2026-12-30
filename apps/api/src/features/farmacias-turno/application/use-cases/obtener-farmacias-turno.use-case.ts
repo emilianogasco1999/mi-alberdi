@@ -1,63 +1,54 @@
 import type { FarmaciasTurnoRespuestaDto } from '@mi-alberdi/shared';
-import type { FarmaciaTurnoEntity } from '../../domain/entities/farmacia-turno.entity.js';
+import { createError } from '@core/domain/errors/appErrors.js';
+import { farmaciasTurnoMessages } from '../../domain/constants/farmacias-turno.messages.js';
+import type { RegistroTurnoEntity } from '../../domain/entities/farmacia-turno.entity.js';
 import type { IFarmaciasTurnoRepository } from '../../domain/repositories/IFarmaciasTurnoRepository.js';
 import type { ICofatucScraperService } from '../../domain/services/ICofatucScraperService.js';
 import {
   normalizarTelefonoHref,
-  obtenerFechaActualTucuman,
+  obtenerFechaTurnoTucuman,
+  sumarDiasFechaIso,
 } from '../../domain/utils/fecha-tucuman.util.js';
 
-export const DEFAULT_COOLDOWN_MS = 6 * 60 * 60 * 1000; // 6 horas
+export const VIGENCIA_COPIA_MS = 6 * 60 * 60 * 1000;
+export const ESPERA_ENTRE_INTENTOS_MS = 5 * 60 * 1000;
+const DIAS_HACIA_ATRAS = 1;
+const DIAS_HACIA_ADELANTE = 14;
 
 export interface ObtenerFarmaciasTurnoOptions {
-  cooldownMs?: number;
   now?: () => Date;
   logger?: {
     warn: (message: string, meta?: Record<string, unknown>) => void;
   };
 }
 
-function mapearRespuesta(
-  fechaIso: string,
-  items: FarmaciaTurnoEntity[],
-): FarmaciasTurnoRespuestaDto {
-  const ultimoSincronizado = items.reduce<Date | null>((max, item) => {
-    if (!max || item.sincronizadoEn > max) {
-      return item.sincronizadoEn;
-    }
-    return max;
-  }, null);
+function errorDe({ message, statusCode, code }: { message: string; statusCode: number; code: string }) {
+  return createError(message, statusCode, code);
+}
 
-  const conTitulo = items.find((item) => Boolean(item.tituloFecha));
-  const conAviso = items.find((item) => Boolean(item.avisoHorario));
-
+function mapearRespuesta(registro: RegistroTurnoEntity): FarmaciasTurnoRespuestaDto {
   return {
-    fecha: fechaIso,
-    tituloFecha: conTitulo?.tituloFecha ?? null,
-    avisoHorario: conAviso?.avisoHorario ?? null,
-    actualizadoEn: ultimoSincronizado ? ultimoSincronizado.toISOString() : null,
-    farmacias: items.map((item) => ({
-      id: item.id,
-      nombre: item.nombre,
-      domicilio: item.domicilio,
-      telefono: item.telefono,
-      telefonoHref: normalizarTelefonoHref(item.telefono),
-      fuente: item.fuente,
+    fecha: registro.fecha,
+    tituloFecha: registro.tituloFecha,
+    avisoHorario: registro.avisoHorario,
+    actualizadoEn: registro.actualizadoEn?.toISOString() ?? null,
+    farmacias: registro.farmacias.map((farmacia) => ({
+      ...farmacia,
+      telefonoHref: normalizarTelefonoHref(farmacia.telefono),
     })),
   };
 }
 
 export class ObtenerFarmaciasTurnoUseCase {
-  private readonly cooldownMs: number;
   private readonly now: () => Date;
-  private readonly logger: { warn: (message: string, meta?: Record<string, unknown>) => void };
+  private readonly logger: NonNullable<ObtenerFarmaciasTurnoOptions['logger']>;
+  private readonly enCurso = new Map<string, Promise<RegistroTurnoEntity>>();
 
   constructor(
     private readonly repository: IFarmaciasTurnoRepository,
     private readonly scraper: ICofatucScraperService,
     options: ObtenerFarmaciasTurnoOptions = {},
   ) {
-    this.cooldownMs = options.cooldownMs ?? DEFAULT_COOLDOWN_MS;
     this.now = options.now ?? (() => new Date());
     this.logger = options.logger ?? {
       warn: (message, meta) => {
@@ -68,45 +59,98 @@ export class ObtenerFarmaciasTurnoUseCase {
 
   async execute(fecha?: string): Promise<FarmaciasTurnoRespuestaDto> {
     const ahora = this.now();
-    const fechaObjetivo = fecha ?? obtenerFechaActualTucuman(ahora);
+    const hoy = obtenerFechaTurnoTucuman(ahora);
+    const objetivo = fecha ?? hoy;
 
-    const existentes = await this.repository.listarPorFecha(fechaObjetivo);
-
-    const ultimoSincronizado = existentes.reduce<Date | null>((max, item) => {
-      if (!max || item.sincronizadoEn > max) {
-        return item.sincronizadoEn;
-      }
-      return max;
-    }, null);
-
-    const cacheVencido =
-      !ultimoSincronizado || ahora.getTime() - ultimoSincronizado.getTime() >= this.cooldownMs;
-
-    if (existentes.length > 0 && !cacheVencido) {
-      return mapearRespuesta(fechaObjetivo, existentes);
+    if (
+      objetivo < sumarDiasFechaIso(hoy, -DIAS_HACIA_ATRAS) ||
+      objetivo > sumarDiasFechaIso(hoy, DIAS_HACIA_ADELANTE)
+    ) {
+      throw errorDe(farmaciasTurnoMessages.fechaFueraDeRango);
     }
+
+    const guardado = await this.repository.buscarPorFecha(objetivo);
+    const puedeIntentar =
+      !guardado ||
+      ahora.getTime() - guardado.ultimoIntentoEn.getTime() >= ESPERA_ENTRE_INTENTOS_MS;
+
+    if (guardado?.actualizadoEn) {
+      // Una lista vacía se revisa pronto: COFATUC puede no haber publicado todavía.
+      const vigencia = guardado.farmacias.length > 0 ? VIGENCIA_COPIA_MS : ESPERA_ENTRE_INTENTOS_MS;
+      if (puedeIntentar && ahora.getTime() - guardado.actualizadoEn.getTime() >= vigencia) {
+        // Se responde con la copia; el refresco no bloquea la visita.
+        void this.refrescar(objetivo, guardado, ahora).catch((error: unknown) => {
+          this.avisar('Falló el refresco en segundo plano', objetivo, error);
+        });
+      }
+      return mapearRespuesta(guardado);
+    }
+
+    const registro =
+      puedeIntentar || this.enCurso.has(objetivo)
+        ? await this.refrescar(objetivo, guardado, ahora)
+        : guardado;
+
+    if (!registro?.actualizadoEn) {
+      throw errorDe(farmaciasTurnoMessages.fuenteNoDisponible);
+    }
+
+    return mapearRespuesta(registro);
+  }
+
+  private refrescar(
+    fecha: string,
+    previo: RegistroTurnoEntity | null,
+    ahora: Date,
+  ): Promise<RegistroTurnoEntity> {
+    const pendiente = this.enCurso.get(fecha);
+    if (pendiente) {
+      return pendiente;
+    }
+
+    const consulta = this.consultarYGuardar(fecha, previo, ahora).finally(() => {
+      this.enCurso.delete(fecha);
+    });
+    this.enCurso.set(fecha, consulta);
+    return consulta;
+  }
+
+  private async consultarYGuardar(
+    fecha: string,
+    previo: RegistroTurnoEntity | null,
+    ahora: Date,
+  ): Promise<RegistroTurnoEntity> {
+    let registro: RegistroTurnoEntity = previo
+      ? { ...previo, ultimoIntentoEn: ahora }
+      : {
+          fecha,
+          tituloFecha: null,
+          avisoHorario: null,
+          farmacias: [],
+          actualizadoEn: null,
+          ultimoIntentoEn: ahora,
+        };
 
     try {
-      const resultadoScraping = await this.scraper.obtenerTurnosPorFecha(fechaObjetivo);
-
-      if (resultadoScraping.farmacias.length > 0) {
-        await this.repository.guardarDesdeCofatuc(fechaObjetivo, resultadoScraping, ahora);
-        const actualizados = await this.repository.listarPorFecha(fechaObjetivo);
-        return mapearRespuesta(fechaObjetivo, actualizados);
+      const resultado = await this.scraper.obtenerTurnosPorFecha(fecha);
+      // Una lista vacía nunca reemplaza una copia con farmacias.
+      if (resultado.farmacias.length > 0 || !previo?.farmacias.length) {
+        registro = { ...resultado, fecha, actualizadoEn: ahora, ultimoIntentoEn: ahora };
+      } else {
+        this.logger.warn('COFATUC devolvió una lista vacía; se conserva la copia', { fecha });
       }
-
-      this.logger.warn('COFATUC devolvió una lista vacía; se preservan los registros previos', {
-        fecha: fechaObjetivo,
-        previos: existentes.length,
-      });
     } catch (error) {
-      this.logger.warn('Falló la consulta a COFATUC; se devuelven los datos cacheados en DB', {
-        fecha: fechaObjetivo,
-        previos: existentes.length,
-        error: error instanceof Error ? error.message : String(error),
-      });
+      this.avisar('Falló la consulta a COFATUC', fecha, error);
     }
 
-    return mapearRespuesta(fechaObjetivo, existentes);
+    await this.repository.guardar(registro);
+    return registro;
+  }
+
+  private avisar(message: string, fecha: string, error: unknown): void {
+    this.logger.warn(message, {
+      fecha,
+      error: error instanceof Error ? error.message : String(error),
+    });
   }
 }
