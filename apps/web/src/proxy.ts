@@ -1,6 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import type { RolUsuario } from '@mi-alberdi/shared';
-import { getHomeRouteForRole } from '@/features/auth/domain/services/post-login-route';
 import { canAccessRoute } from '@/features/auth/domain/services/route-access';
 
 const API_ORIGIN = process.env.API_ORIGIN ?? 'http://localhost:4000';
@@ -52,7 +51,7 @@ export async function proxy(request: NextRequest) {
   }
 
   if (!canAccessRoute(request.nextUrl.pathname, rol)) {
-    return NextResponse.redirect(new URL(getHomeRouteForRole(rol), request.url));
+    return NextResponse.redirect(new URL('/acceso-denegado', request.url));
   }
 
   return NextResponse.next();

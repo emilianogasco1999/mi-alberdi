@@ -18,6 +18,10 @@
   --color-surface-soft: #f1f5f9;
   --color-surface-faint: #f8fafc;
   --color-success: #059669;
+  --color-danger: #dc2626;
+  --color-danger-dark: #b91c1c;
+  --color-danger-soft: #fef2f2;
+  --color-danger-border: #fecaca;
 
   /* Rubro accents: only for category badges and their icons (DESIGN.md). */
   --color-rubro-gastronomia: #d94e3b;
